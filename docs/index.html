@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>A股51行业指数 · 年线偏离率分位监控</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --muted: #64748b;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; padding: 20px 16px 48px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      background: var(--bg); color: var(--text);
+    }
+    .container { max-width: 1280px; margin: 0 auto; }
+    header {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end;
+      gap: 12px; margin-bottom: 18px;
+    }
+    h1 { margin: 0; font-size: 22px; font-weight: 700; letter-spacing: -0.02em; }
+    .meta { font-size: 13px; color: var(--muted); }
+    .summary-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 10px; margin-bottom: 16px;
+    }
+    .stat-card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 10px;
+      padding: 12px 14px; cursor: pointer; transition: transform .12s, box-shadow .12s;
+    }
+    .stat-card:hover { transform: translateY(-1px); box-shadow: 0 4px 12px rgba(15,23,42,0.06); }
+    .stat-card.active { outline: 2px solid #2563eb; }
+    .stat-label { font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+    .stat-val { font-size: 24px; font-weight: 700; }
+    .c-green { color: #15803d; }
+    .c-yellow { color: #a16207; }
+    .c-lightred { color: #e11d48; }
+    .c-darkred { color: #991b1b; }
+
+    .controls {
+      display: flex; flex-wrap: wrap; gap: 10px; align-items: center;
+      margin-bottom: 14px;
+    }
+    .controls input, .controls select {
+      padding: 8px 12px; border: 1px solid var(--border); border-radius: 8px;
+      background: #fff; font-size: 13px; color: var(--text);
+    }
+    .controls input { min-width: 220px; }
+    .legend {
+      margin-left: auto; display: flex; flex-wrap: wrap; gap: 8px; font-size: 12px; color: var(--muted);
+    }
+    .dot { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 4px; vertical-align: middle; }
+
+    .table-wrap {
+      background: var(--card); border: 1px solid var(--border); border-radius: 12px;
+      overflow-x: auto; box-shadow: 0 1px 3px rgba(15,23,42,0.04);
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 14px; }
+    thead th {
+      position: sticky; top: 0; background: #f1f5f9; color: #334155;
+      font-weight: 600; text-align: left; padding: 11px 12px;
+      border-bottom: 1px solid var(--border); white-space: nowrap;
+      cursor: pointer; user-select: none;
+    }
+    thead th:hover { background: #e2e8f0; }
+    tbody td { padding: 10px 12px; border-bottom: 1px solid #f1f5f9; vertical-align: middle; }
+    tbody tr:last-child td { border-bottom: none; }
+
+    /* 四档核心着色 */
+    tr.row-green    { background-color: #dcfce7; }
+    tr.row-green:hover { background-color: #bbf7d0; }
+    tr.row-yellow   { background-color: #fef9c3; }
+    tr.row-yellow:hover { background-color: #fef08a; }
+    tr.row-lightred { background-color: #ffe4e6; }
+    tr.row-lightred:hover { background-color: #fecdd3; }
+    tr.row-darkred  { background-color: #fca5a5; }
+    tr.row-darkred:hover { background-color: #f87171; }
+    tr.row-normal:hover { background-color: #f8fafc; }
+
+    .idx-name { font-weight: 600; color: #0f172a; }
+    .sub-meta { font-size: 12px; color: #475569; margin-top: 2px; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-weight: 600; }
+    .copyable { cursor: pointer; padding: 2px 6px; border-radius: 5px; background: rgba(15,23,42,0.06); }
+    .copyable:hover { background: rgba(37,99,235,0.14); }
+
+    .pct-val { font-size: 15px; font-weight: 700; }
+    .badge {
+      display: inline-block; font-size: 11px; font-weight: 600;
+      padding: 2px 7px; border-radius: 999px; margin-left: 6px; white-space: nowrap;
+    }
+    .b-green    { background: #15803d; color: #fff; }
+    .b-yellow   { background: #ca8a04; color: #fff; }
+    .b-lightred { background: #f43f5e; color: #fff; }
+    .b-darkred  { background: #991b1b; color: #fff; }
+    .b-normal   { background: #e2e8f0; color: #475569; }
+    .tag-note {
+      display: inline-block; font-size: 11px; padding: 1px 6px; border-radius: 4px;
+      border: 1px solid rgba(15,23,42,0.18); color: #334155; background: rgba(255,255,255,0.6);
+      margin-left: 4px;
+    }
+    .toast {
+      position: fixed; bottom: 20px; right: 20px; background: #0f172a; color: #fff;
+      padding: 8px 14px; border-radius: 8px; font-size: 13px; opacity: 0;
+      transition: opacity .2s; pointer-events: none;
+    }
+    .toast.show { opacity: 0.92; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>A股51行业指数 · 250日年线偏离率分位监控</h1>
+        <div class="meta" id="metaInfo"></div>
+      </div>
+      <div class="meta">由 GitHub Actions 每日收盘后自动更新</div>
+    </header>
+
+    <div class="summary-grid" id="summaryCards"></div>
+
+    <div class="controls">
+      <input type="text" id="searchInput" placeholder="搜索指数名 / 指数代码 / 基金代码 / 基金名..." />
+      <select id="sectorSelect"><option value="ALL">全部大类</option></select>
+      <div class="legend">
+        <span><i class="dot" style="background:#22c55e"></i>跌破底部</span>
+        <span><i class="dot" style="background:#eab308"></i>跌破10%</span>
+        <span><i class="dot" style="background:#fb7185"></i>超过80%</span>
+        <span><i class="dot" style="background:#991b1b"></i>触发顶部</span>
+      </div>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th data-key="index_name">指数名称 ⇅</th>
+            <th data-key="fund_code">基金代码 ⇅</th>
+            <th data-key="fund_name">基金名称 ⇅</th>
+            <th data-key="close">最新收盘 / 偏离率 ⇅</th>
+            <th data-key="pct">当前分位 ⇅</th>
+            <th data-key="bottom_th">阈值分位 ⇅</th>
+          </tr>
+        </thead>
+        <tbody id="tableBody"></tbody>
+      </table>
+    </div>
+  </div>
+  <div class="toast" id="toast">已复制基金代码</div>
+
+  <script>
+    const PAYLOAD = {"generated_at": "2026-12-10 02:06:32", "latest_trade_date": "2026-12-09", "items": [{"index_code": "399808", "index_name": "中证新能源", "sector": "新能源制造", "fund_code": "516160", "fund_name": "南方中证新能源ETF", "trade_date": "2026-12-09", "close": 1756.39, "bias_pct": -33.56, "pct": 0.3, "years": 11.2, "bottom_th": 1, "bottom_note": "需右侧", "top_th": 90, "top_note": "动量警报", "level": "green", "level_label": "触及底部"}, {"index_code": "931079", "index_name": "中证5G通信主题", "sector": "科技TMT", "fund_code": "515050", "fund_name": "华夏中证5G通信主题ETF", "trade_date": "2026-12-09", "close": 1588.95, "bias_pct": -31.89, "pct": 0.6, "years": 10.9, "bottom_th": 1, "bottom_note": "需右侧", "top_th": 90, "top_note": "动量警报", "level": "green", "level_label": "触及底部"}, {"index_code": "931594", "index_name": "中证卫星产业", "sector": "科技TMT", "fund_code": "563230", "fund_name": "富国中证卫星产业ETF", "trade_date": "2026-12-09", "close": 689.22, "bias_pct": -30.98, "pct": 0.6, "years": 10.9, "bottom_th": 5, "bottom_note": "", "top_th": 90, "top_note": "动量警报", "level": "green", "level_label": "触及底部"}, {"index_code": "930606", "index_name": "中证钢铁", "sector": "周期基建", "fund_code": "515210", "fund_name": "国泰中证钢铁ETF", "trade_date": "2026-12-09", "close": 786.43, "bias_pct": -23.47, "pct": 0.7, "years": 7.0, "bottom_th": 1, "bottom_note": "需右侧", "top_th": 90, "top_note": "", "level": "green", "level_label": "触及底部"}, {"index_code": "980032", "index_name": "国证新能源车电池", "sector": "新能源制造", "fund_code": "159755", "fund_name": "广发国证新能源车电池ETF", "trade_date": "2026-12-09", "close": 9779.06, "bias_pct": -33.17, "pct": 1.0, "years": 18.9, "bottom_th": 1, "bottom_note": "", "top_th": 90, "top_note": "动量警报", "level": "green", "level_label": "触及底部"}, {"index_code": "399976", "index_name": "中证新能源汽车", "sector": "新能源制造", "fund_code": "515030", "fund_name": "华夏中证新能源汽车ETF", "trade_date": "2026-12-09", "close": 2804.62, "bias_pct": -31.31, "pct": 1.1, "years": 11.2, "bottom_th": 1, "bottom_note": "需右侧", "top_th": 90, "top_note": "动量警报", "level": "yellow", "level_label": "低于10%分位"}, {"index_code": "931008", "index_name": "中证全指汽车", "sector": "新能源制造", "fund_code": "004854", "fund_name": "广发中证全指汽车指数A", "trade_date": "2026-12-09", "close": 7212.94, "bias_pct": -27.01, "pct": 1.5, "years": 9.3, "bottom_th": 1, "bottom_note": "", "top_th": 90, "top_note": "动量警报", "level": "yellow", "level_label": "低于10%分位"}, {"index_code": "930598", "index_name": "中证稀土产业", "sector": "周期基建", "fund_code": "516150", "fund_name": "嘉实中证稀土产业ETF", "trade_date": "2026-12-09", "close": 2041.17, "bias_pct": -26.27, "pct": 1.5, "years": 5.8, "bottom_th": 1, "bottom_note": "需右侧", "top_th": 90, "top_note": "动量警报", "level": "yellow", "level_label": "低于10%分位"}, {"index_code": "000827", "index_name": "中证环保产业", "sector": "新能源制造", "fund_code": "512580", "fund_name": "广发中证环保产业ETF", "trade_date": "2026-12-09", "close": 1325.23, "bias_pct": -26.21, "pct": 1.7, "years": 14.2, "bottom_th": 1, "bottom_note": "", "top_th": 90, "top_note": "动量警报", "level": "yellow", "level_label": "低于10%分位"}, {"index_code": "000819", "index_name": "中证申万有色金属", "sector": "周期基建", "fund_code": "512400", "fund_name": "南方中证申万有色金属ETF", "trade_date": "2026-12-09", "close": 6652.99, "bias_pct": -27.42, "pct": 1.7, "years": 14.6, "bottom_th": 1, "bottom_note": "", "top_th": 90, "top_note": "动量警报", "level": "yellow", "level_label": "低于10%分位"}, {"index_code": "931151", "index_name": "中证光伏产业", "sector": "新能源制造", "fund_code": "515790", "fund_name": "华泰柏瑞中证光伏产业ETF", "trade_date": "2026-12-09", "close": 1901.49, "bias_pct": -31.43, "pct": 2.0, "years": 6.0, "bottom_th": 1, "bottom_note": "需右侧", "top_th": 80, "top_note": "", "level": "yellow", "level_label": "低于10%分位"}, {"index_code": "931238", "index_name": "中证沪深港黄金产业股票", "sector": "周期基建", "fund_code": "517520", "fund_name": "永赢中证沪深港黄金产业股票ETF", "trade_date": "2026-12-09", "close": 2581.11, "bias_pct": -20.69, "pct": 2.1, "years": 11.9, "bottom_th": 1, "bottom_note": "", "top_th": 90, "top_note": "", "level": "yellow", "level_label": "低于10%分位"}, {"index_code": "399967", "index_name": "中证军工", "sector": "新能源制造", "fund_code": "512660", "fund_name": "国泰中证军工ETF", "trade_date": "2026-12-09", "close": 9789.69, "bias_pct": -22.8, "pct": 2.9, "years": 12.7, "bottom_th": 1, "bottom_note": "", "top_th": 90, "top_note": "", "level": "yellow", "level_label": "低于10%分位"}, {"index_code": "931009", "index_name": "中证全指建筑材料", "sector": "周期基建", "fund_code": "159745", "fund_name": "国泰中证全指建筑材料ETF", "trade_date": "2026-12-09", "close": 4503.51, "bias_pct": -21.32, "pct": 3.5, "years": 9.3, "bottom_th": 1, "bottom_note": "", "top_th": 90, "top_note": "动量警报", "level": "yellow", "level_label": "低于10%分位"}, {"index_code": "930901", "index_name": "中证动漫游戏", "sector": "科技TMT", "fund_code": "159869", "fund_name": "华夏中证动漫游戏ETF", "trade_date": "2026-12-09", "close": 1317.66, "bias_pct": -26.66, "pct": 3.6, "years": 13.9, "bottom_th": 1, "bottom_note": "需右侧", "top_th": 90, "top_note": "", "level": "yellow", "level_label": "低于10%分位"}, {"index_code": "000813", "index_name": "中证细分化工产业主题", "sector": "周期基建", "fund_code": "159870", "fund_name": "鹏华中证细分化工产业主题ETF", "trade_date": "2026-12-09", "close": 2979.4, "bias_pct": -20.79, "pct": 4.0, "years": 14.7, "bottom_th": 1, "bottom_note": "", "top_th": 90, "top_note": "动量警报", "level": "yellow", "level_label": "低于10%分位"}, {"index_code": "980030", "index_name": "国证消费电子主题", "sector": "科技TMT", "fund_code": "159732", "fund_name": "华夏国证消费电子主题ETF", "trade_date": "2026-12-09", "close": 6267.73, "bias_pct": -24.09, "pct": 5.2, "years": 18.9, "bottom_th": 1, "bottom_note": "", "top_th": 90, "top_note": "", "level": "yellow", "level_label": "低于10%分位"}, {"index_code": "H30199", "index_name": "中证全指电力公用事业", "sector": "新能源制造", "fund_code": "159611", "fund_name": "广发中证全指电力公用事业ETF", "trade_date": "2026-12-09", "close": 2830.47, "bias_pct": -5.64, "pct": 6.3, "years": 5.0, "bottom_th": 1, "bottom_note": "", "top_th": 80, "top_note": "", "level": "yellow", "level_label": "低于10%分位"}, {"index_code": "930713", "index_name": "中证人工智能主题", "sector": "科技TMT", "fund_code": "159819", "fund_name": "易方达中证人工智能主题ETF", "trade_date": "2026-12-09", "close": 4762.31, "bias_pct": -17.47, "pct": 8.5, "years": 14.4, "bottom_th": 1, "bottom_note": "", "top_th": 90, "top_note": "动量警报", "level": "yellow", "level_label": "低于10%分位"}, {"index_code": "399995", "index_name": "中证基建工程", "sector": "周期基建", "fund_code": "516970", "fund_name": "广发中证基建工程ETF", "trade_date": "2026-12-09", "close": 3137.07, "bias_pct": -16.25, "pct": 9.3, "years": 18.9, "bottom_th": 5, "bottom_note": "", "top_th": 80, "top_note": "", "level": "yellow", "level_label": "低于10%分位"}, {"index_code": "H30206", "index_name": "中证全指通信设备", "sector": "科技TMT", "fund_code": "515880", "fund_name": "国泰中证全指通信设备ETF", "trade_date": "2026-12-09", "close": 2581.05, "bias_pct": -18.69, "pct": 10.2, "years": 21.9, "bottom_th": 1, "bottom_note": "", "top_th": 90, "top_note": "", "level": "normal", "level_label": "中性区间"}, {"index_code": "399975", "index_name": "中证全指证券公司", "sector": "大金融", "fund_code": "512880", "fund_name": "国泰中证全指证券公司ETF", "trade_date": "2026-12-09", "close": 668.5, "bias_pct": -12.67, "pct": 11.9, "years": 11.1, "bottom_th": 1, "bottom_note": "", "top_th": 90, "top_note": "", "level": "normal", "level_label": "中性区间"}, {"index_code": "399971", "index_name": "中证传媒", "sector": "科技TMT", "fund_code": "512980", "fund_name": "广发中证传媒ETF", "trade_date": "2026-12-09", "close": 1102.66, "bias_pct": -19.3, "pct": 13.1, "years": 12.1, "bottom_th": 5, "bottom_note": "", "top_th": 80, "top_note": "", "level": "normal", "level_label": "中性区间"}, {"index_code": "931775", "index_name": "中证全指房地产", "sector": "周期基建", "fund_code": "512200", "fund_name": "南方中证全指房地产ETF", "trade_date": "2026-12-09", "close": 2120.82, "bias_pct": -19.27, "pct": 13.5, "years": 5.3, "bottom_th": 1, "bottom_note": "需右侧", "top_th": 90, "top_note": "", "level": "normal", "level_label": "中性区间"}, {"index_code": "930633", "index_name": "中证旅游主题", "sector": "大消费", "fund_code": "159766", "fund_name": "富国中证旅游主题ETF", "trade_date": "2026-12-09", "close": 2171.03, "bias_pct": -16.82, "pct": 13.9, "years": 11.6, "bottom_th": 1, "bottom_note": "需右侧", "top_th": 80, "top_note": "", "level": "normal", "level_label": "中性区间"}, {"index_code": "930851", "index_name": "中证云计算与大数据主题", "sector": "科技TMT", "fund_code": "516510", "fund_name": "易方达中证云计算与大数据主题ETF", "trade_date": "2026-12-09", "close": 5449.99, "bias_pct": -15.18, "pct": 14.1, "years": 14.4, "bottom_th": 5, "bottom_note": "", "top_th": 90, "top_note": "", "level": "normal", "level_label": "中性区间"}, {"index_code": "930651", "index_name": "中证计算机主题", "sector": "科技TMT", "fund_code": "159998", "fund_name": "天弘中证计算机主题ETF", "trade_date": "2026-12-09", "close": 6416.77, "bias_pct": -15.76, "pct": 16.1, "years": 21.9, "bottom_th": 5, "bottom_note": "", "top_th": 90, "top_note": "", "level": "normal", "level_label": "中性区间"}, {"index_code": "H30590", "index_name": "中证机器人", "sector": "科技TMT", "fund_code": "562500", "fund_name": "华夏中证机器人ETF", "trade_date": "2026-12-09", "close": 1600.61, "bias_pct": -14.01, "pct": 17.3, "years": 15.9, "bottom_th": 1, "bottom_note": "", "top_th": 90, "top_note": "动量警报", "level": "normal", "level_label": "中性区间"}, {"index_code": "980017", "index_name": "国证半导体芯片", "sector": "科技TMT", "fund_code": "159995", "fund_name": "华夏国证半导体芯片ETF", "trade_date": "2026-12-09", "close": 13274.84, "bias_pct": -13.46, "pct": 17.6, "years": 18.9, "bottom_th": 1, "bottom_note": "", "top_th": 90, "top_note": "动量警报", "level": "normal", "level_label": "中性区间"}, {"index_code": "930986", "index_name": "中证金融科技主题", "sector": "大金融", "fund_code": "159851", "fund_name": "华宝中证金融科技主题ETF", "trade_date": "2026-12-09", "close": 2123.28, "bias_pct": -16.48, "pct": 18.3, "years": 12.4, "bottom_th": 5, "bottom_note": "", "top_th": 80, "top_note": "", "level": "normal", "level_label": "中性区间"}, {"index_code": "930601", "index_name": "中证软件服务", "sector": "科技TMT", "fund_code": "159852", "fund_name": "嘉实中证软件服务ETF", "trade_date": "2026-12-09", "close": 4636.49, "bias_pct": -15.95, "pct": 19.8, "years": 21.9, "bottom_th": 5, "bottom_note": "", "top_th": 90, "top_note": "", "level": "normal", "level_label": "中性区间"}, {"index_code": "931247", "index_name": "中证信息技术应用创新产业", "sector": "科技TMT", "fund_code": "562570", "fund_name": "华夏中证信息技术应用创新产业ETF", "trade_date": "2026-12-09", "close": 1250.28, "bias_pct": -14.04, "pct": 21.0, "years": 8.9, "bottom_th": 5, "bottom_note": "", "top_th": 90, "top_note": "", "level": "normal", "level_label": "中性区间"}, {"index_code": "000849", "index_name": "沪深300非银行金融", "sector": "大金融", "fund_code": "512070", "fund_name": "易方达沪深300非银行金融ETF", "trade_date": "2026-12-09", "close": 8810.57, "bias_pct": -9.56, "pct": 21.4, "years": 11.6, "bottom_th": 5, "bottom_note": "", "top_th": 80, "top_note": "", "level": "normal", "level_label": "中性区间"}, {"index_code": "930697", "index_name": "中证全指家用电器", "sector": "大消费", "fund_code": "159996", "fund_name": "国泰中证全指家用电器ETF", "trade_date": "2026-12-09", "close": 11156.72, "bias_pct": -5.97, "pct": 22.8, "years": 11.4, "bottom_th": 5, "bottom_note": "", "top_th": 90, "top_note": "", "level": "normal", "level_label": "中性区间"}, {"index_code": "930781", "index_name": "中证影视主题", "sector": "科技TMT", "fund_code": "159855", "fund_name": "银华中证影视主题ETF", "trade_date": "2026-12-09", "close": 1326.74, "bias_pct": -13.39, "pct": 23.8, "years": 14.4, "bottom_th": 1, "bottom_note": "需右侧", "top_th": 90, "top_note": "", "level": "normal", "level_label": "中性区间"}, {"index_code": "H30184", "index_name": "中证全指半导体产品与设备", "sector": "科技TMT", "fund_code": "512480", "fund_name": "国联安中证全指半导体ETF", "trade_date": "2026-12-09", "close": 10432.19, "bias_pct": -9.85, "pct": 25.5, "years": 21.9, "bottom_th": 1, "bottom_note": "", "top_th": 90, "top_note": "动量警报", "level": "normal", "level_label": "中性区间"}, {"index_code": "930641", "index_name": "中证中药", "sector": "医药医疗", "fund_code": "560080", "fund_name": "汇添富中证中药ETF", "trade_date": "2026-12-09", "close": 8490.02, "bias_pct": -4.71, "pct": 27.2, "years": 21.9, "bottom_th": 5, "bottom_note": "", "top_th": 80, "top_note": "", "level": "normal", "level_label": "中性区间"}, {"index_code": "H30217", "index_name": "中证全指医疗器械", "sector": "医药医疗", "fund_code": "159883", "fund_name": "永赢中证全指医疗器械ETF", "trade_date": "2026-12-09", "close": 8432.91, "bias_pct": -9.25, "pct": 28.1, "years": 21.9, "bottom_th": 5, "bottom_note": "", "top_th": 90, "top_note": "", "level": "normal", "level_label": "中性区间"}, {"index_code": "399441", "index_name": "国证生物医药", "sector": "医药医疗", "fund_code": "161726", "fund_name": "招商国证生物医药指数(LOF)A", "trade_date": "2026-12-09", "close": 1943.96, "bias_pct": -7.81, "pct": 30.1, "years": 16.9, "bottom_th": 5, "bottom_note": "", "top_th": 90, "top_note": "动量警报", "level": "normal", "level_label": "中性区间"}, {"index_code": "H30198", "index_name": "中证油气产业", "sector": "周期基建", "fund_code": "561360", "fund_name": "国泰中证油气产业ETF", "trade_date": "2026-12-09", "close": 2218.93, "bias_pct": -8.45, "pct": 31.1, "years": 18.9, "bottom_th": 5, "bottom_note": "", "top_th": 90, "top_note": "", "level": "normal", "level_label": "中性区间"}, {"index_code": "399998", "index_name": "中证煤炭", "sector": "周期基建", "fund_code": "515220", "fund_name": "国泰中证煤炭ETF", "trade_date": "2026-12-09", "close": 2201.97, "bias_pct": -3.62, "pct": 34.5, "years": 11.1, "bottom_th": 5, "bottom_note": "需右侧", "top_th": 90, "top_note": "动量警报", "level": "normal", "level_label": "中性区间"}, {"index_code": "931152", "index_name": "中证创新药产业", "sector": "医药医疗", "fund_code": "159992", "fund_name": "银华中证创新药产业ETF", "trade_date": "2026-12-09", "close": 1777.64, "bias_pct": -5.12, "pct": 35.0, "years": 11.9, "bottom_th": 1, "bottom_note": "", "top_th": 90, "top_note": "动量警报", "level": "normal", "level_label": "中性区间"}, {"index_code": "H30171", "index_name": "中证全指运输", "sector": "周期基建", "fund_code": "159683", "fund_name": "华夏中证全指运输ETF", "trade_date": "2026-12-09", "close": 1518.29, "bias_pct": -2.83, "pct": 39.0, "years": 18.9, "bottom_th": 5, "bottom_note": "", "top_th": 80, "top_note": "", "level": "normal", "level_label": "中性区间"}, {"index_code": "930707", "index_name": "中证畜牧养殖", "sector": "大消费", "fund_code": "159865", "fund_name": "国泰中证畜牧养殖ETF", "trade_date": "2026-12-09", "close": 1853.06, "bias_pct": -7.22, "pct": 43.0, "years": 5.8, "bottom_th": 1, "bottom_note": "需右侧", "top_th": 80, "top_note": "", "level": "normal", "level_label": "中性区间"}, {"index_code": "930653", "index_name": "中证食品饮料", "sector": "大消费", "fund_code": "159736", "fund_name": "天弘中证食品饮料ETF", "trade_date": "2026-12-09", "close": 13512.09, "bias_pct": -0.62, "pct": 46.6, "years": 11.5, "bottom_th": 1, "bottom_note": "", "top_th": 90, "top_note": "动量警报", "level": "normal", "level_label": "中性区间"}, {"index_code": "399997", "index_name": "中证白酒", "sector": "大消费", "fund_code": "161725", "fund_name": "招商中证白酒指数(LOF)A", "trade_date": "2026-12-09", "close": 7216.21, "bias_pct": -2.08, "pct": 47.1, "years": 11.1, "bottom_th": 1, "bottom_note": "", "top_th": 90, "top_note": "动量警报", "level": "normal", "level_label": "中性区间"}, {"index_code": "399987", "index_name": "中证酒", "sector": "大消费", "fund_code": "512690", "fund_name": "鹏华中证酒ETF", "trade_date": "2026-12-09", "close": 4263.86, "bias_pct": -1.11, "pct": 48.4, "years": 11.2, "bottom_th": 5, "bottom_note": "需右侧", "top_th": 90, "top_note": "动量警报", "level": "normal", "level_label": "中性区间"}, {"index_code": "000913", "index_name": "沪深300医药卫生", "sector": "医药医疗", "fund_code": "512010", "fund_name": "易方达沪深300医药卫生ETF", "trade_date": "2026-12-09", "close": 8291.66, "bias_pct": 2.95, "pct": 50.5, "years": 18.9, "bottom_th": 1, "bottom_note": "需右侧", "top_th": 80, "top_note": "", "level": "normal", "level_label": "中性区间"}, {"index_code": "000932", "index_name": "中证主要消费", "sector": "大消费", "fund_code": "159928", "fund_name": "汇添富中证主要消费ETF", "trade_date": "2026-12-09", "close": 13741.24, "bias_pct": 0.97, "pct": 53.4, "years": 17.4, "bottom_th": 1, "bottom_note": "", "top_th": 90, "top_note": "动量警报", "level": "normal", "level_label": "中性区间"}, {"index_code": "399989", "index_name": "中证医疗", "sector": "医药医疗", "fund_code": "512170", "fund_name": "华宝中证医疗ETF", "trade_date": "2026-12-09", "close": 6560.66, "bias_pct": -1.49, "pct": 54.3, "years": 11.2, "bottom_th": 1, "bottom_note": "需右侧", "top_th": 90, "top_note": "动量警报", "level": "normal", "level_label": "中性区间"}, {"index_code": "399986", "index_name": "中证银行", "sector": "大金融", "fund_code": "512800", "fund_name": "华宝中证银行ETF", "trade_date": "2026-12-09", "close": 8004.22, "bias_pct": 8.36, "pct": 78.8, "years": 11.1, "bottom_th": 5, "bottom_note": "", "top_th": 90, "top_note": "动量警报", "level": "normal", "level_label": "中性区间"}]};
+    let currentFilter = "ALL";
+    let sortKey = "pct";
+    let sortAsc = true;
+
+    const metaEl = document.getElementById("metaInfo");
+    metaEl.textContent = `最新交易日：${PAYLOAD.latest_trade_date} ｜ 页面构建时间：${PAYLOAD.generated_at}（北京时间）｜ 共 ${PAYLOAD.items.length} 只指数`;
+
+    // 初始化大类下拉
+    const sectors = [...new Set(PAYLOAD.items.map(x => x.sector))];
+    const sectorSel = document.getElementById("sectorSelect");
+    sectors.forEach(s => {
+      const opt = document.createElement("option");
+      opt.value = s; opt.textContent = s;
+      sectorSel.appendChild(opt);
+    });
+
+    function renderSummary() {
+      const counts = { ALL: PAYLOAD.items.length, green: 0, yellow: 0, lightred: 0, darkred: 0 };
+      PAYLOAD.items.forEach(x => { if (counts[x.level] !== undefined) counts[x.level]++; });
+      const cards = [
+        { k: "ALL", label: "全部监控指数", val: counts.ALL, cls: "" },
+        { k: "green", label: "跌破底部（绿）", val: counts.green, cls: "c-green" },
+        { k: "yellow", label: "跌破10%分位（黄）", val: counts.yellow, cls: "c-yellow" },
+        { k: "lightred", label: "超过80%分位（浅红）", val: counts.lightred, cls: "c-lightred" },
+        { k: "darkred", label: "触发顶部（深红）", val: counts.darkred, cls: "c-darkred" },
+      ];
+      const box = document.getElementById("summaryCards");
+      box.innerHTML = cards.map(c => `
+        <div class="stat-card ${currentFilter === c.k ? 'active' : ''}" data-filter="${c.k}">
+          <div class="stat-label">${c.label}</div>
+          <div class="stat-val ${c.cls}">${c.val}</div>
+        </div>
+      `).join("");
+      box.querySelectorAll(".stat-card").forEach(el => {
+        el.onclick = () => {
+          currentFilter = el.dataset.filter;
+          renderSummary();
+          renderTable();
+        };
+      });
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById("toast");
+      t.textContent = msg;
+      t.classList.add("show");
+      setTimeout(() => t.classList.remove("show"), 1300);
+    }
+
+    function renderTable() {
+      const q = document.getElementById("searchInput").value.trim().toLowerCase();
+      const sec = sectorSel.value;
+      let rows = PAYLOAD.items.filter(x => {
+        if (currentFilter !== "ALL" && x.level !== currentFilter) return false;
+        if (sec !== "ALL" && x.sector !== sec) return false;
+        if (q) {
+          const hay = `${x.index_code} ${x.index_name} ${x.fund_code} ${x.fund_name} ${x.sector}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+
+      rows.sort((a, b) => {
+        const va = a[sortKey], vb = b[sortKey];
+        if (typeof va === "number" && typeof vb === "number") return sortAsc ? va - vb : vb - va;
+        return sortAsc ? String(va).localeCompare(String(vb), "zh") : String(vb).localeCompare(String(va), "zh");
+      });
+
+      const tbody = document.getElementById("tableBody");
+      tbody.innerHTML = rows.map(x => {
+        const biasStr = (x.bias_pct >= 0 ? "+" : "") + x.bias_pct.toFixed(2) + "%";
+        const botTag = x.bottom_note ? `<span class="tag-note">${x.bottom_note}</span>` : "";
+        const topTag = x.top_note ? `<span class="tag-note">${x.top_note}</span>` : "";
+        return `
+          <tr class="row-${x.level}">
+            <td>
+              <div class="idx-name">${x.index_name}</div>
+              <div class="sub-meta">${x.index_code} · ${x.sector} · 样本${x.years}年（${x.trade_date}）</div>
+            </td>
+            <td>
+              <span class="mono copyable" title="点击复制" onclick="navigator.clipboard.writeText('${x.fund_code}'); showToast('已复制 ${x.fund_code}')">${x.fund_code}</span>
+            </td>
+            <td>${x.fund_name}</td>
+            <td>
+              <div class="mono">${x.close.toFixed(2)}</div>
+              <div class="sub-meta">年线偏离 ${biasStr}</div>
+            </td>
+            <td>
+              <span class="pct-val">${x.pct.toFixed(1)}%</span>
+              <span class="badge b-${x.level}">${x.level_label}</span>
+            </td>
+            <td>
+              <div>底 <strong>${x.bottom_th}%</strong>${botTag}</div>
+              <div class="sub-meta">顶 <strong>${x.top_th}%</strong>${topTag}</div>
+            </td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    document.querySelectorAll("thead th").forEach(th => {
+      th.onclick = () => {
+        const k = th.dataset.key;
+        if (sortKey === k) sortAsc = !sortAsc;
+        else { sortKey = k; sortAsc = (k === "pct" || k === "bottom_th"); }
+        renderTable();
+      };
+    });
+    document.getElementById("searchInput").oninput = renderTable;
+    sectorSel.onchange = renderTable;
+
+    renderSummary();
+    renderTable();
+  </script>
+</body>
+</html>
