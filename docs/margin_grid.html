@@ -26,8 +26,6 @@
       background: var(--bg); color: var(--text); line-height: 1.5;
     }
     .container { max-width: 1120px; margin: 0 auto; }
-
-    /* 顶部导航 */
     .topbar {
       display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
       gap: 12px; margin-bottom: 16px;
@@ -42,10 +40,7 @@
     .nav-link.active { background: #0f172a; color: #fff; border-color: #0f172a; }
     .meta { font-size: 12px; color: var(--muted); }
 
-    /* 标的切换栏（未来加新标的自动扩展） */
-    .etf-switcher {
-      display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 16px;
-    }
+    .etf-switcher { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 16px; }
     .etf-pill {
       display: flex; align-items: center; gap: 8px;
       padding: 9px 15px; border-radius: 10px; border: 1px solid var(--border);
@@ -58,7 +53,6 @@
     .dot-go { background: #16a34a; }
     .dot-stop { background: #dc2626; }
 
-    /* 红绿灯总指令横幅 */
     .signal-banner {
       border-radius: 14px; padding: 18px 20px; margin-bottom: 18px;
       border: 2px solid transparent; display: flex; flex-wrap: wrap;
@@ -73,7 +67,6 @@
     .kpi-lbl { font-size: 12px; opacity: 0.8; }
     .kpi-val { font-size: 20px; font-weight: 800; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
 
-    /* 通用卡片 */
     .card {
       background: var(--card); border: 1px solid var(--border); border-radius: 14px;
       padding: 18px 20px; margin-bottom: 16px;
@@ -89,7 +82,6 @@
       padding: 2px 8px; border-radius: 6px;
     }
 
-    /* 参数输入网格 */
     .form-grid {
       display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
       gap: 12px; align-items: end;
@@ -107,14 +99,11 @@
     }
     .btn-sm:hover { background: #e2e8f0; }
 
-    /* 今日一买一卖傻瓜指令框 */
     .action-split {
       display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
       gap: 14px;
     }
-    .action-box {
-      border-radius: 12px; padding: 16px; border: 1px solid var(--border);
-    }
+    .action-box { border-radius: 12px; padding: 16px; border: 1px solid var(--border); }
     .box-buy { background: #f0fdf4; border-color: #86efac; }
     .box-sell { background: #fff1f2; border-color: #fda4af; }
     .box-disabled { background: #f8fafc; border-color: #cbd5e1; opacity: 0.72; }
@@ -139,7 +128,6 @@
     }
     .copy-chip:hover { background: rgba(37,99,235,0.18); }
 
-    /* 券商条件单参数照抄区 */
     .broker-grid {
       display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
       gap: 10px;
@@ -151,7 +139,6 @@
     .broker-v { font-size: 16px; font-weight: 800; margin-top: 2px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
     .broker-hint { font-size: 11px; color: #475569; margin-top: 2px; }
 
-    /* 逐格挂单表 */
     .table-wrap { overflow-x: auto; }
     table { width: 100%; border-collapse: collapse; font-size: 14px; }
     th {
@@ -168,7 +155,6 @@
       margin-top: 12px; padding: 10px 14px; border-radius: 9px;
       background: #fffbeb; border: 1px solid #fde68a; font-size: 13px; color: #78350f;
     }
-
     .toast {
       position: fixed; bottom: 20px; right: 20px; background: #0f172a; color: #fff;
       padding: 8px 14px; border-radius: 8px; font-size: 13px; opacity: 0;
@@ -193,7 +179,7 @@
   <div class="toast" id="toast">已复制</div>
 
   <script>
-    const PAYLOAD = {"generated_at": "2026-12-11 02:49:11", "latest_trade_date": "-", "items": []};
+    const PAYLOAD = {"generated_at": "2026-12-11 02:57:04", "latest_trade_date": "2026-12-10", "items": [{"etf_code": "512890", "etf_name": "红利低波ETF", "index_code": "H30269", "index_name": "中证红利低波", "bias_source": "红利低波ETF(512890)前复权全历史", "bias_years": 7.9, "trade_date": "2026-12-10", "etf_close": 1.245, "bias_pct": 48.2, "fuse_pct": 80.0, "is_fused": false, "default_step_pct": 2.0, "down_buffer_pct": 16.0, "margin_apr": 4.5, "fee_rate": 0.0001, "default_credit": 80000}]};
     let activeCode = PAYLOAD.items.length ? PAYLOAD.items[0].etf_code : "";
 
     document.getElementById("globalMeta").textContent =
@@ -211,9 +197,7 @@
       showToast(`已复制 ${label || txt}`);
     }
 
-    function roundTick(px) {
-      return Math.round(px * 1000) / 1000;
-    }
+    function roundTick(px) { return Math.round(px * 1000) / 1000; }
 
     function floor100(amount, price) {
       if (!price || price <= 0) return 100;
@@ -286,8 +270,18 @@
     }
 
     function renderMain() {
-      const item = PAYLOAD.items.find(x => x.etf_code === activeCode);
-      if (!item) return;
+      const root = document.getElementById("appRoot");
+      if (!PAYLOAD.items.length) {
+        root.innerHTML = `
+          <div class="card" style="border-color:#fca5a5;background:#fef2f2;color:#7f1d1d;">
+            <div style="font-size:16px;font-weight:700;margin-bottom:6px;">当前暂无可用标的數據</div>
+            <div style="font-size:13px;">请前往 GitHub Actions 查看 <code>python update_margin_grid.py</code> 运行日志，确认网络接口是否正常返回数据。</div>
+          </div>
+        `;
+        return;
+      }
+
+      const item = PAYLOAD.items.find(x => x.etf_code === activeCode) || PAYLOAD.items[0];
       const st = loadState(item);
 
       const stepDec = st.step / 100.0;
@@ -296,7 +290,6 @@
       const lowerPx = roundTick(st.anchor * Math.pow(1 - stepDec, grids));
       const upperPx = roundTick(st.anchor * (1 + stepDec * 2));
 
-      // 今日一笔实操测算
       const buyPx = roundTick(st.fillPrice);
       const buyShares = floor100(unitCredit, buyPx);
       const buyAmt = buyShares * buyPx;
@@ -307,16 +300,13 @@
       const dailyInterest = buyAmt * (item.margin_apr / 100.0 / 360.0);
       const coverDays = dailyInterest > 0 ? Math.floor(netProfit / dailyInterest) : 999;
 
-      // 券商全自动网格参数（按基准价估算单格股数与最大持仓）
       const autoLotShares = floor100(unitCredit, st.anchor);
       const maxHoldShares = autoLotShares * grids;
 
-      // 生成逐格对照表（第 1 格 ~ 第 N 格）
       let gridRowsHtml = "";
       let cumAmt = 0;
-      let curBuy = st.anchor;
       for (let g = 1; g <= grids; g++) {
-        curBuy = roundTick(st.anchor * Math.pow(1 - stepDec, g));
+        const curBuy = roundTick(st.anchor * Math.pow(1 - stepDec, g));
         const gSell = roundTick(curBuy * (1 + stepDec));
         const gShares = floor100(unitCredit, curBuy);
         const gAmt = gShares * curBuy;
@@ -342,9 +332,7 @@
         `;
       }
 
-      const root = document.getElementById("appRoot");
       root.innerHTML = `
-        <!-- 1. 红绿灯总指令 -->
         <div class="signal-banner ${item.is_fused ? 'signal-stop' : 'signal-go'}">
           <div>
             <div class="signal-title">
@@ -354,8 +342,8 @@
             </div>
             <div class="signal-desc">
               ${item.is_fused
-                ? `底层指数 ${item.index_name}(${item.index_code}) 年线偏离率分位达 ${item.bias_pct.toFixed(1)}%，高于 ${item.fuse_pct}% 红线。券商条件单请切换为「仅卖不买」，已有融资单照常逢高卖券还款。`
-                : `底层指数 ${item.index_name}(${item.index_code}) 分位为 ${item.bias_pct.toFixed(1)}%（低于 ${item.fuse_pct}% 红线），距熔断尚有 ${(item.fuse_pct - item.bias_pct).toFixed(1)}% 安全空间。`}
+                ? `分位基准 ${item.bias_source}（样本 ${item.bias_years} 年）当前年线偏离分位达 ${item.bias_pct.toFixed(1)}%，高于 ${item.fuse_pct}% 红线。券商条件单请切换为「仅卖不买」，已有融资单照常逢高卖券还款。`
+                : `分位基准 ${item.bias_source}（样本 ${item.bias_years} 年）当前分位为 ${item.bias_pct.toFixed(1)}%（低于 ${item.fuse_pct}% 红线），距熔断尚有 ${(item.fuse_pct - item.bias_pct).toFixed(1)}% 安全空间。`}
             </div>
           </div>
           <div class="signal-kpis">
@@ -364,7 +352,7 @@
               <div class="kpi-val">${item.etf_close.toFixed(3)}</div>
             </div>
             <div class="kpi">
-              <div class="kpi-lbl">指数偏离分位</div>
+              <div class="kpi-lbl">偏离分位</div>
               <div class="kpi-val">${item.bias_pct.toFixed(1)}%</div>
             </div>
             <div class="kpi">
@@ -374,7 +362,6 @@
           </div>
         </div>
 
-        <!-- 2. 个人参数设定（浏览器本地记忆） -->
         <div class="card">
           <div class="card-hd">
             <div class="card-title"><span class="step-badge">第 1 步</span>确认你的融资预算与步长（修改后自动记忆）</div>
@@ -409,7 +396,6 @@
           </div>
         </div>
 
-        <!-- 3. 当天手动下单：买一格 + 立刻挂卖券还款傻瓜指令 -->
         <div class="card">
           <div class="card-hd">
             <div class="card-title"><span class="step-badge">第 2 步</span>今天直接「买 1 格 + 挂卖出策略单」傻瓜指令</div>
@@ -472,7 +458,6 @@
           </div>
         </div>
 
-        <!-- 4. 券商全自动网格条件单照抄卡片 -->
         <div class="card">
           <div class="card-hd">
             <div class="card-title"><span class="step-badge">第 3 步</span>券商「自动网格条件单」参数照抄卡（一步托管）</div>
@@ -512,7 +497,6 @@
           </div>
         </div>
 
-        <!-- 5. 逐格挂单对照表 -->
         <div class="card">
           <div class="card-hd">
             <div class="card-title"><span class="step-badge">附表</span>向下 ${grids} 格逐笔挂单与对应「卖券还款」价目表（点击价格复制）</div>

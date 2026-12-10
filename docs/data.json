@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-11 02:49:03",
+  "generated_at": "2026-12-11 02:56:54",
   "latest_trade_date": "2026-12-10",
   "items": [
     {
@@ -34,7 +34,7 @@
       "fund_code": "515050",
       "fund_name": "华夏中证5G通信主题ETF",
       "trade_date": "2026-12-10",
-      "close": 1606.09,
+      "close": 1606.08,
       "bias_pct": -31.24,
       "pct": 0.7,
       "bottom_th": 1,
