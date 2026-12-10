@@ -41,6 +41,7 @@ def clean_series(df, max_gap_days=30):
 
 
 def fetch_tencent_close(mkt_code, start_year, end_year):
+    """腾讯前复权日线（GitHub Actions 海外 IP 最稳主力源）"""
     rows = []
     for y in range(start_year, end_year + 1, 2):
         beg, end = f"{y}-01-01", f"{min(y + 1, end_year)}-12-31"
@@ -60,7 +61,12 @@ def fetch_tencent_close(mkt_code, start_year, end_year):
 def fetch_csindex(code, start_date, end_date):
     url = "https://www.csindex.com.cn/csindex-home/perf/index-perf"
     try:
-        r = SESSION.get(url, params={"indexCode": code, "startDate": start_date, "endDate": end_date}, timeout=12)
+        r = SESSION.get(
+            url,
+            params={"indexCode": code, "startDate": start_date, "endDate": end_date},
+            headers={"Referer": "https://www.csindex.com.cn/"},
+            timeout=12,
+        )
         data = r.json().get("data") or []
         if data:
             rows = [(x["tradeDate"], x["close"]) for x in data if x.get("close") is not None]
@@ -101,7 +107,7 @@ def fetch_eastmoney(code, market_id, start_date, fqt="0", retries=2):
 
 
 def update_index_history(code, kind):
-    """获取并缓存底层指数全历史，用于精确计算 bias250 熔断分位"""
+    """尝试获取底层指数长历史并缓存"""
     csv_path = os.path.join(HISTORY_DIR, f"{code}.csv")
     old_df = clean_series(pd.read_csv(csv_path)) if os.path.exists(csv_path) else pd.DataFrame(columns=["date", "close"])
 
@@ -123,21 +129,15 @@ def update_index_history(code, kind):
         df_tx = fetch_tencent_close(f"{prefix}{code}", sy, now_bjt.year)
         new_frames.append(df_tx if not df_tx.empty else fetch_eastmoney(code, mkt_id, inc_start if has_long else full_start))
     elif kind == "PURE_CSI":
-        if has_long:
-            df_csi = fetch_csindex(code, inc_start, end_str)
-            if not df_csi.empty:
-                new_frames.append(df_csi)
-            if df_csi.empty or df_csi["date"].max().strftime("%Y-%m-%d") < now_bjt.strftime("%Y-%m-%d"):
-                df_em = fetch_eastmoney(code, "2", inc_start)
-                if not df_em.empty:
-                    new_frames.append(df_em)
-        else:
-            df_csi = fetch_csindex(code, full_start, end_str)
-            df_em = fetch_eastmoney(code, "2", full_start)
-            if not df_csi.empty:
-                new_frames.append(df_csi)
+        start_d = inc_start if has_long else full_start
+        df_csi = fetch_csindex(code, start_d, end_str)
+        if not df_csi.empty:
+            new_frames.append(df_csi)
+        if df_csi.empty or df_csi["date"].max().strftime("%Y-%m-%d") < now_bjt.strftime("%Y-%m-%d"):
+            df_em = fetch_eastmoney(code, "2", start_d)
             if not df_em.empty:
                 new_frames.append(df_em)
+        if not has_long:
             time.sleep(random.uniform(0.2, 0.5))
 
     frames = [f for f in ([old_df] + new_frames) if f is not None and not f.empty]
@@ -152,15 +152,37 @@ def update_index_history(code, kind):
     return merged
 
 
-def fetch_etf_latest(etf_code, prefix):
-    """拉取 ETF 近 1 年前复权日线（最新交易日与真实盘口价一致，精确到 0.001 元）"""
+def update_etf_history(etf_code, prefix):
+    """获取并缓存 ETF 全历史前复权日线（优先腾讯，既提供最新真实价，又可作 bias250 兜底源）"""
+    csv_path = os.path.join(HISTORY_DIR, f"ETF_{etf_code}.csv")
+    old_df = clean_series(pd.read_csv(csv_path)) if os.path.exists(csv_path) else pd.DataFrame(columns=["date", "close"])
+
     now_bjt = datetime.now(BJT)
-    df = fetch_tencent_close(f"{prefix}{etf_code}", now_bjt.year - 1, now_bjt.year)
-    if df.empty:
+    has_long = len(old_df) >= 800
+    sy = now_bjt.year - 1 if has_long else 2016
+
+    df_tx = fetch_tencent_close(f"{prefix}{etf_code}", sy, now_bjt.year)
+    new_frames = []
+    if not df_tx.empty:
+        new_frames.append(df_tx)
+    else:
         mkt_id = "1" if prefix == "sh" else "0"
-        start_d = (now_bjt - timedelta(days=380)).strftime("%Y%m%d")
-        df = fetch_eastmoney(etf_code, mkt_id, start_d, fqt="1")
-    return df
+        start_d = (now_bjt - timedelta(days=120)).strftime("%Y%m%d") if has_long else "20160101"
+        df_em = fetch_eastmoney(etf_code, mkt_id, start_d, fqt="1")
+        if not df_em.empty:
+            new_frames.append(df_em)
+
+    frames = [f for f in ([old_df] + new_frames) if f is not None and not f.empty]
+    if not frames:
+        return pd.DataFrame(columns=["date", "close"])
+
+    # 若发生分红除权，以最新前复权序列覆盖重叠段
+    merged = pd.concat(frames, ignore_index=True).drop_duplicates("date", keep="last").sort_values("date").reset_index(drop=True)
+    merged = clean_series(merged)
+    out = merged.copy()
+    out["date"] = out["date"].dt.strftime("%Y-%m-%d")
+    out.to_csv(csv_path, index=False)
+    return merged
 
 
 HTML_TEMPLATE = r"""<!DOCTYPE html>
@@ -191,8 +213,6 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       background: var(--bg); color: var(--text); line-height: 1.5;
     }
     .container { max-width: 1120px; margin: 0 auto; }
-
-    /* 顶部导航 */
     .topbar {
       display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
       gap: 12px; margin-bottom: 16px;
@@ -207,10 +227,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     .nav-link.active { background: #0f172a; color: #fff; border-color: #0f172a; }
     .meta { font-size: 12px; color: var(--muted); }
 
-    /* 标的切换栏（未来加新标的自动扩展） */
-    .etf-switcher {
-      display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 16px;
-    }
+    .etf-switcher { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 16px; }
     .etf-pill {
       display: flex; align-items: center; gap: 8px;
       padding: 9px 15px; border-radius: 10px; border: 1px solid var(--border);
@@ -223,7 +240,6 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     .dot-go { background: #16a34a; }
     .dot-stop { background: #dc2626; }
 
-    /* 红绿灯总指令横幅 */
     .signal-banner {
       border-radius: 14px; padding: 18px 20px; margin-bottom: 18px;
       border: 2px solid transparent; display: flex; flex-wrap: wrap;
@@ -238,7 +254,6 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     .kpi-lbl { font-size: 12px; opacity: 0.8; }
     .kpi-val { font-size: 20px; font-weight: 800; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
 
-    /* 通用卡片 */
     .card {
       background: var(--card); border: 1px solid var(--border); border-radius: 14px;
       padding: 18px 20px; margin-bottom: 16px;
@@ -254,7 +269,6 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       padding: 2px 8px; border-radius: 6px;
     }
 
-    /* 参数输入网格 */
     .form-grid {
       display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
       gap: 12px; align-items: end;
@@ -272,14 +286,11 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     }
     .btn-sm:hover { background: #e2e8f0; }
 
-    /* 今日一买一卖傻瓜指令框 */
     .action-split {
       display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
       gap: 14px;
     }
-    .action-box {
-      border-radius: 12px; padding: 16px; border: 1px solid var(--border);
-    }
+    .action-box { border-radius: 12px; padding: 16px; border: 1px solid var(--border); }
     .box-buy { background: #f0fdf4; border-color: #86efac; }
     .box-sell { background: #fff1f2; border-color: #fda4af; }
     .box-disabled { background: #f8fafc; border-color: #cbd5e1; opacity: 0.72; }
@@ -304,7 +315,6 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     }
     .copy-chip:hover { background: rgba(37,99,235,0.18); }
 
-    /* 券商条件单参数照抄区 */
     .broker-grid {
       display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
       gap: 10px;
@@ -316,7 +326,6 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     .broker-v { font-size: 16px; font-weight: 800; margin-top: 2px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
     .broker-hint { font-size: 11px; color: #475569; margin-top: 2px; }
 
-    /* 逐格挂单表 */
     .table-wrap { overflow-x: auto; }
     table { width: 100%; border-collapse: collapse; font-size: 14px; }
     th {
@@ -333,7 +342,6 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       margin-top: 12px; padding: 10px 14px; border-radius: 9px;
       background: #fffbeb; border: 1px solid #fde68a; font-size: 13px; color: #78350f;
     }
-
     .toast {
       position: fixed; bottom: 20px; right: 20px; background: #0f172a; color: #fff;
       padding: 8px 14px; border-radius: 8px; font-size: 13px; opacity: 0;
@@ -376,9 +384,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       showToast(`已复制 ${label || txt}`);
     }
 
-    function roundTick(px) {
-      return Math.round(px * 1000) / 1000;
-    }
+    function roundTick(px) { return Math.round(px * 1000) / 1000; }
 
     function floor100(amount, price) {
       if (!price || price <= 0) return 100;
@@ -451,8 +457,18 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     }
 
     function renderMain() {
-      const item = PAYLOAD.items.find(x => x.etf_code === activeCode);
-      if (!item) return;
+      const root = document.getElementById("appRoot");
+      if (!PAYLOAD.items.length) {
+        root.innerHTML = `
+          <div class="card" style="border-color:#fca5a5;background:#fef2f2;color:#7f1d1d;">
+            <div style="font-size:16px;font-weight:700;margin-bottom:6px;">当前暂无可用标的數據</div>
+            <div style="font-size:13px;">请前往 GitHub Actions 查看 <code>python update_margin_grid.py</code> 运行日志，确认网络接口是否正常返回数据。</div>
+          </div>
+        `;
+        return;
+      }
+
+      const item = PAYLOAD.items.find(x => x.etf_code === activeCode) || PAYLOAD.items[0];
       const st = loadState(item);
 
       const stepDec = st.step / 100.0;
@@ -461,7 +477,6 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       const lowerPx = roundTick(st.anchor * Math.pow(1 - stepDec, grids));
       const upperPx = roundTick(st.anchor * (1 + stepDec * 2));
 
-      // 今日一笔实操测算
       const buyPx = roundTick(st.fillPrice);
       const buyShares = floor100(unitCredit, buyPx);
       const buyAmt = buyShares * buyPx;
@@ -472,16 +487,13 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       const dailyInterest = buyAmt * (item.margin_apr / 100.0 / 360.0);
       const coverDays = dailyInterest > 0 ? Math.floor(netProfit / dailyInterest) : 999;
 
-      // 券商全自动网格参数（按基准价估算单格股数与最大持仓）
       const autoLotShares = floor100(unitCredit, st.anchor);
       const maxHoldShares = autoLotShares * grids;
 
-      // 生成逐格对照表（第 1 格 ~ 第 N 格）
       let gridRowsHtml = "";
       let cumAmt = 0;
-      let curBuy = st.anchor;
       for (let g = 1; g <= grids; g++) {
-        curBuy = roundTick(st.anchor * Math.pow(1 - stepDec, g));
+        const curBuy = roundTick(st.anchor * Math.pow(1 - stepDec, g));
         const gSell = roundTick(curBuy * (1 + stepDec));
         const gShares = floor100(unitCredit, curBuy);
         const gAmt = gShares * curBuy;
@@ -507,9 +519,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         `;
       }
 
-      const root = document.getElementById("appRoot");
       root.innerHTML = `
-        <!-- 1. 红绿灯总指令 -->
         <div class="signal-banner ${item.is_fused ? 'signal-stop' : 'signal-go'}">
           <div>
             <div class="signal-title">
@@ -519,8 +529,8 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
             </div>
             <div class="signal-desc">
               ${item.is_fused
-                ? `底层指数 ${item.index_name}(${item.index_code}) 年线偏离率分位达 ${item.bias_pct.toFixed(1)}%，高于 ${item.fuse_pct}% 红线。券商条件单请切换为「仅卖不买」，已有融资单照常逢高卖券还款。`
-                : `底层指数 ${item.index_name}(${item.index_code}) 分位为 ${item.bias_pct.toFixed(1)}%（低于 ${item.fuse_pct}% 红线），距熔断尚有 ${(item.fuse_pct - item.bias_pct).toFixed(1)}% 安全空间。`}
+                ? `分位基准 ${item.bias_source}（样本 ${item.bias_years} 年）当前年线偏离分位达 ${item.bias_pct.toFixed(1)}%，高于 ${item.fuse_pct}% 红线。券商条件单请切换为「仅卖不买」，已有融资单照常逢高卖券还款。`
+                : `分位基准 ${item.bias_source}（样本 ${item.bias_years} 年）当前分位为 ${item.bias_pct.toFixed(1)}%（低于 ${item.fuse_pct}% 红线），距熔断尚有 ${(item.fuse_pct - item.bias_pct).toFixed(1)}% 安全空间。`}
             </div>
           </div>
           <div class="signal-kpis">
@@ -529,7 +539,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
               <div class="kpi-val">${item.etf_close.toFixed(3)}</div>
             </div>
             <div class="kpi">
-              <div class="kpi-lbl">指数偏离分位</div>
+              <div class="kpi-lbl">偏离分位</div>
               <div class="kpi-val">${item.bias_pct.toFixed(1)}%</div>
             </div>
             <div class="kpi">
@@ -539,7 +549,6 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
           </div>
         </div>
 
-        <!-- 2. 个人参数设定（浏览器本地记忆） -->
         <div class="card">
           <div class="card-hd">
             <div class="card-title"><span class="step-badge">第 1 步</span>确认你的融资预算与步长（修改后自动记忆）</div>
@@ -574,7 +583,6 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
           </div>
         </div>
 
-        <!-- 3. 当天手动下单：买一格 + 立刻挂卖券还款傻瓜指令 -->
         <div class="card">
           <div class="card-hd">
             <div class="card-title"><span class="step-badge">第 2 步</span>今天直接「买 1 格 + 挂卖出策略单」傻瓜指令</div>
@@ -637,7 +645,6 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
           </div>
         </div>
 
-        <!-- 4. 券商全自动网格条件单照抄卡片 -->
         <div class="card">
           <div class="card-hd">
             <div class="card-title"><span class="step-badge">第 3 步</span>券商「自动网格条件单」参数照抄卡（一步托管）</div>
@@ -677,7 +684,6 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
           </div>
         </div>
 
-        <!-- 5. 逐格挂单对照表 -->
         <div class="card">
           <div class="card-hd">
             <div class="card-title"><span class="step-badge">附表</span>向下 ${grids} 格逐笔挂单与对应「卖券还款」价目表（点击价格复制）</div>
@@ -725,16 +731,29 @@ def main():
         ) = row
 
         idx_df = update_index_history(idx_code, idx_kind)
-        etf_df = fetch_etf_latest(etf_code, etf_prefix)
+        etf_df = update_etf_history(etf_code, etf_prefix)
+        print(f"[INFO] {etf_code} {etf_name} | 底层指数({idx_code})={len(idx_df)}条 | ETF前复权={len(etf_df)}条")
 
-        if len(idx_df) < 260 or etf_df.empty:
-            print(f"[WARN] {etf_code} {etf_name} 或底层指数 {idx_code} 数据不足，跳过")
+        if etf_df.empty:
+            print(f"[WARN] {etf_code} {etf_name} ETF 行情抓取失败，跳过")
             continue
 
-        idx_df["ma250"] = idx_df["close"].rolling(250).mean()
-        idx_df["bias250"] = (idx_df["close"] - idx_df["ma250"]) / idx_df["ma250"]
-        valid_bias = idx_df["bias250"].dropna()
-        bias_pct = round(float((valid_bias <= idx_df["bias250"].iloc[-1]).mean() * 100.0), 1)
+        # 优先使用底层指数计算 bias250；若海外 IP 拉取指数失败，自动无缝回退 ETF 自身 8 年前复权历史
+        if len(idx_df) >= 260:
+            bias_df = idx_df.copy()
+            bias_source = f"{idx_name}({idx_code})"
+        elif len(etf_df) >= 260:
+            bias_df = etf_df.copy()
+            bias_source = f"{etf_name}({etf_code})前复权全历史"
+        else:
+            print(f"[WARN] {etf_code} {etf_name} 历史数据均不足 260 条，跳过")
+            continue
+
+        bias_df["ma250"] = bias_df["close"].rolling(250).mean()
+        bias_df["bias250"] = (bias_df["close"] - bias_df["ma250"]) / bias_df["ma250"]
+        valid_bias = bias_df["bias250"].dropna()
+        bias_pct = round(float((valid_bias <= bias_df["bias250"].iloc[-1]).mean() * 100.0), 1)
+        bias_years = round((bias_df["date"].max() - bias_df["date"].min()).days / 365.25, 1)
         is_fused = bool(bias_pct > fuse_pct)
 
         etf_close = round(float(etf_df["close"].iloc[-1]), 3)
@@ -746,6 +765,8 @@ def main():
             "etf_name": etf_name,
             "index_code": idx_code,
             "index_name": idx_name,
+            "bias_source": bias_source,
+            "bias_years": bias_years,
             "trade_date": trade_date,
             "etf_close": etf_close,
             "bias_pct": bias_pct,
@@ -759,7 +780,7 @@ def main():
         })
         print(
             f"[OK] 融资网格 {etf_code} {etf_name} | {trade_date} | 现价={etf_close:.3f} | "
-            f"{idx_code}分位={bias_pct:.1f}% | 状态={'熔断停买' if is_fused else '允许运行'}"
+            f"分位={bias_pct:.1f}% (源:{bias_source}) | 状态={'熔断停买' if is_fused else '允许运行'}"
         )
 
     payload = {
