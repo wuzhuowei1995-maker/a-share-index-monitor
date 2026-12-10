@@ -14,8 +14,8 @@ DOCS_DIR = "docs"
 os.makedirs(HISTORY_DIR, exist_ok=True)
 os.makedirs(DOCS_DIR, exist_ok=True)
 
-# 可通过 GitHub Secrets 注入自建 Cloudflare Worker 地址应对东财限流
-EM_BASE_URL = os.environ.get("EM_BASE_URL", "https://push2his.eastmoney.com").rstrip("/")
+# 兼容 GitHub Secrets 未设置时传空字符串的情况
+EM_BASE_URL = (os.environ.get("EM_BASE_URL") or "https://push2his.eastmoney.com").rstrip("/")
 BJT = timezone(timedelta(hours=8))
 
 SESSION = requests.Session()
@@ -138,17 +138,14 @@ def update_single_index(code, kind):
 
     elif kind == "PURE_CSI":
         if has_long_history:
-            # 已有长历史：首选海外极稳的中证官网增量，缺失再补东财
             df_csi = fetch_csindex(code, inc_start, end_str)
             if not df_csi.empty:
                 new_frames.append(df_csi)
-            # 若中证官网当日未更新，再试一次东财拿当天最新收盘
             if df_csi.empty or df_csi["date"].max().strftime("%Y-%m-%d") < now_bjt.strftime("%Y-%m-%d"):
                 df_em = fetch_eastmoney(code, "2", inc_start)
                 if not df_em.empty:
                     new_frames.append(df_em)
         else:
-            # 冷启动：同时拉取中证官网与东财拼接
             df_csi = fetch_csindex(code, full_start, end_str)
             df_em = fetch_eastmoney(code, "2", full_start)
             if not df_csi.empty:
@@ -191,12 +188,46 @@ def classify_signal(pct, bottom_th, top_th):
     return "normal", "中性区间"
 
 
+def calc_grid_params(df, pct, bot_note):
+    """
+    计算动态 ATR 防击穿网格建议步长：
+      step = max(1.35 * 近1年估算ATR, 1.2 * 近14日估算ATR)，按 0.5% 取整，限制在 [2.5%, 6.5%]
+    """
+    sub = df.tail(250).copy()
+    ret = sub["close"].pct_change().dropna()
+    ann_vol = float(ret.std() * np.sqrt(250) * 100.0)
+    est_atr_1y = float(ret.abs().mean() * 1.35 * 100.0)
+    est_atr_14 = float(ret.tail(14).abs().mean() * 1.35 * 100.0)
+
+    raw_step = max(est_atr_1y * 1.35, est_atr_14 * 1.2)
+    grid_step = float(np.clip(round(raw_step * 2) / 2.0, 2.5, 6.5))
+
+    if ann_vol < 22.0:
+        status, cls = "低波不建议", "g-muted"
+    elif pct >= 80.0:
+        status, cls = "高位不开网", "g-warn"
+    elif pct <= 25.0 and not bot_note:
+        status, cls = "低位优选", "g-good"
+    elif pct <= 25.0 and bot_note:
+        status, cls = "防单边阴跌", "g-caution"
+    else:
+        status, cls = "仅底仓T", "g-neutral"
+
+    return {
+        "ann_vol": round(ann_vol, 1),
+        "est_atr_14": round(est_atr_14, 2),
+        "grid_step": grid_step,
+        "grid_status": status,
+        "grid_cls": cls,
+    }
+
+
 HTML_TEMPLATE = r"""<!DOCTYPE html>
 <html lang="zh-CN">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>A股51行业指数 · 年线偏离率分位监控</title>
+  <title>A股40核心行业指数 · 年线偏离率与网格步长监控</title>
   <style>
     :root {
       --bg: #f8fafc;
@@ -211,7 +242,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
       background: var(--bg); color: var(--text);
     }
-    .container { max-width: 1280px; margin: 0 auto; }
+    .container { max-width: 1360px; margin: 0 auto; }
     header {
       display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end;
       gap: 12px; margin-bottom: 18px;
@@ -276,7 +307,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     tr.row-normal:hover { background-color: #f8fafc; }
 
     .idx-name { font-weight: 600; color: #0f172a; }
-    .sub-meta { font-size: 12px; color: #475569; margin-top: 2px; }
+    .sub-meta { font-size: 12px; color: #475569; margin-top: 2px; white-space: nowrap; }
     .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-weight: 600; }
     .copyable { cursor: pointer; padding: 2px 6px; border-radius: 5px; background: rgba(15,23,42,0.06); }
     .copyable:hover { background: rgba(37,99,235,0.14); }
@@ -293,9 +324,23 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     .b-normal   { background: #e2e8f0; color: #475569; }
     .tag-note {
       display: inline-block; font-size: 11px; padding: 1px 6px; border-radius: 4px;
-      border: 1px solid rgba(15,23,42,0.18); color: #334155; background: rgba(255,255,255,0.6);
-      margin-left: 4px;
+      border: 1px solid rgba(15,23,42,0.18); color: #334155; background: rgba(255,255,255,0.65);
+      margin-left: 4px; white-space: nowrap;
     }
+
+    /* 网格步长状态胶囊 */
+    .step-val { font-size: 15px; font-weight: 700; }
+    .g-pill {
+      display: inline-block; font-size: 11px; font-weight: 600;
+      padding: 1px 6px; border-radius: 4px; margin-left: 6px; white-space: nowrap;
+    }
+    .g-good    { background: #0f766e; color: #fff; }
+    .g-caution { background: #b45309; color: #fff; }
+    .g-neutral { background: rgba(15,23,42,0.08); color: #334155; }
+    .g-warn    { background: #be123c; color: #fff; }
+    .g-muted   { background: rgba(100,116,139,0.16); color: #64748b; }
+    .step-muted { color: #64748b; font-weight: 500; text-decoration: line-through; }
+
     .toast {
       position: fixed; bottom: 20px; right: 20px; background: #0f172a; color: #fff;
       padding: 8px 14px; border-radius: 8px; font-size: 13px; opacity: 0;
@@ -308,7 +353,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
   <div class="container">
     <header>
       <div>
-        <h1>A股51行业指数 · 250日年线偏离率分位监控</h1>
+        <h1>A股40核心行业指数 · 年线偏离率与网格步长监控</h1>
         <div class="meta" id="metaInfo"></div>
       </div>
       <div class="meta">由 GitHub Actions 每日收盘后自动更新</div>
@@ -337,6 +382,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
             <th data-key="close">最新收盘 / 偏离率 ⇅</th>
             <th data-key="pct">当前分位 ⇅</th>
             <th data-key="bottom_th">阈值分位 ⇅</th>
+            <th data-key="grid_step">建议网格步长 ⇅</th>
           </tr>
         </thead>
         <tbody id="tableBody"></tbody>
@@ -354,7 +400,6 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     const metaEl = document.getElementById("metaInfo");
     metaEl.textContent = `最新交易日：${PAYLOAD.latest_trade_date} ｜ 页面构建时间：${PAYLOAD.generated_at}（北京时间）｜ 共 ${PAYLOAD.items.length} 只指数`;
 
-    // 初始化大类下拉
     const sectors = [...new Set(PAYLOAD.items.map(x => x.sector))];
     const sectorSel = document.getElementById("sectorSelect");
     sectors.forEach(s => {
@@ -403,7 +448,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         if (currentFilter !== "ALL" && x.level !== currentFilter) return false;
         if (sec !== "ALL" && x.sector !== sec) return false;
         if (q) {
-          const hay = `${x.index_code} ${x.index_name} ${x.fund_code} ${x.fund_name} ${x.sector}`.toLowerCase();
+          const hay = `${x.index_code} ${x.index_name} ${x.fund_code} ${x.fund_name} ${x.sector} ${x.grid_status}`.toLowerCase();
           if (!hay.includes(q)) return false;
         }
         return true;
@@ -420,6 +465,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         const biasStr = (x.bias_pct >= 0 ? "+" : "") + x.bias_pct.toFixed(2) + "%";
         const botTag = x.bottom_note ? `<span class="tag-note">${x.bottom_note}</span>` : "";
         const topTag = x.top_note ? `<span class="tag-note">${x.top_note}</span>` : "";
+        const stepClass = x.grid_cls === "g-muted" ? "step-muted" : "step-val";
         return `
           <tr class="row-${x.level}">
             <td>
@@ -441,6 +487,13 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
             <td>
               <div>底 <strong>${x.bottom_th}%</strong>${botTag}</div>
               <div class="sub-meta">顶 <strong>${x.top_th}%</strong>${topTag}</div>
+            </td>
+            <td>
+              <div>
+                <span class="mono ${stepClass}">${x.grid_step.toFixed(1)}%</span>
+                <span class="g-pill ${x.grid_cls}">${x.grid_status}</span>
+              </div>
+              <div class="sub-meta">年化波 ${x.ann_vol.toFixed(1)}% · ATR14 ${x.est_atr_14.toFixed(2)}%</div>
             </td>
           </tr>
         `;
@@ -489,6 +542,8 @@ def main():
         latest_dates.append(trade_date)
 
         level, level_label = classify_signal(pct, bot_th, top_th)
+        grid_info = calc_grid_params(df, pct, bot_note)
+
         items.append({
             "index_code": code,
             "index_name": name,
@@ -506,8 +561,12 @@ def main():
             "top_note": top_note,
             "level": level,
             "level_label": level_label,
+            **grid_info,
         })
-        print(f"[OK] {code} {name:14s} | {trade_date} | close={latest['close']:.2f} | pct={pct:5.1f}% | {level_label}")
+        print(
+            f"[OK] {code} {name:14s} | {trade_date} | pct={pct:5.1f}% | "
+            f"step={grid_info['grid_step']:.1f}% ({grid_info['grid_status']})"
+        )
 
     items.sort(key=lambda x: x["pct"])
     payload = {
