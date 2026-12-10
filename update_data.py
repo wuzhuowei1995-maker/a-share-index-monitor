@@ -1,5 +1,6 @@
 import os
 import json
+import math
 import time
 import random
 from datetime import datetime, timedelta, timezone
@@ -14,7 +15,6 @@ DOCS_DIR = "docs"
 os.makedirs(HISTORY_DIR, exist_ok=True)
 os.makedirs(DOCS_DIR, exist_ok=True)
 
-# 兼容 GitHub Secrets 未设置时传空字符串的情况
 EM_BASE_URL = (os.environ.get("EM_BASE_URL") or "https://push2his.eastmoney.com").rstrip("/")
 BJT = timezone(timedelta(hours=8))
 
@@ -104,7 +104,6 @@ def fetch_eastmoney(code, market_id, start_date, end_date="20500101", retries=2)
 
 
 def update_single_index(code, kind):
-    """增量优先：若本地已有长历史，仅拉取近期数据追加，大幅提升海外 IP 稳定性"""
     csv_path = os.path.join(HISTORY_DIR, f"{code}.csv")
     old_df = pd.DataFrame(columns=["date", "close"])
     if os.path.exists(csv_path):
@@ -117,25 +116,16 @@ def update_single_index(code, kind):
     full_start = "20050101"
 
     new_frames = []
-
     if kind == "CNI":
         start_d = inc_start if has_long_history else "20080101"
         df_cni = fetch_cni(code, start_d, end_str)
-        if not df_cni.empty:
-            new_frames.append(df_cni)
-        else:
-            new_frames.append(fetch_eastmoney(code, "0", start_d))
-
+        new_frames.append(df_cni if not df_cni.empty else fetch_eastmoney(code, "0", start_d))
     elif kind in ("SH_CSI", "SZ_CSI"):
         prefix = "sh" if kind == "SH_CSI" else "sz"
         mkt_id = "1" if kind == "SH_CSI" else "0"
         sy = now_bjt.year - 1 if has_long_history else 2008
         df_tx = fetch_tencent(code, prefix, sy, now_bjt.year)
-        if not df_tx.empty:
-            new_frames.append(df_tx)
-        else:
-            new_frames.append(fetch_eastmoney(code, mkt_id, inc_start if has_long_history else "20080101"))
-
+        new_frames.append(df_tx if not df_tx.empty else fetch_eastmoney(code, mkt_id, inc_start if has_long_history else "20080101"))
     elif kind == "PURE_CSI":
         if has_long_history:
             df_csi = fetch_csindex(code, inc_start, end_str)
@@ -169,14 +159,6 @@ def update_single_index(code, kind):
 
 
 def classify_signal(pct, bottom_th, top_th):
-    """
-    四档着色逻辑（严格按优先级判定）：
-      1. <= 底部阈值 -> green (触及底部)
-      2. < 10%       -> yellow (跌破10%分位)
-      3. >= 顶部阈值 -> darkred (触发顶部)
-      4. > 80%       -> lightred (超过80%分位)
-      5. 其他        -> normal
-    """
     if pct <= bottom_th:
         return "green", "触及底部"
     if pct < 10.0:
@@ -188,37 +170,69 @@ def classify_signal(pct, bottom_th, top_th):
     return "normal", "中性区间"
 
 
-def calc_grid_params(df, pct, bot_note):
+def calc_forward_grid_plan(df, pct, top_th, top_note):
     """
-    计算动态 ATR 防击穿网格建议步长：
-      step = max(1.35 * 近1年估算ATR, 1.2 * 近14日估算ATR)，按 0.5% 取整，限制在 [2.5%, 6.5%]
+    面向未来行情的极简三要素测算：
+      1. 步长：取近60日与近14日波幅的较大值，按 0.5% 取整，限制在 [2.5%, 6.5%]
+      2. 份数：保证向下至少兜底 20%，份数 = ceil(20 / 步长)，限制在 [4, 8] 份
+      3. 区间 & 止盈操作：对称展开区间 + 分层止盈指令
     """
-    sub = df.tail(250).copy()
-    ret = sub["close"].pct_change().dropna()
-    ann_vol = float(ret.std() * np.sqrt(250) * 100.0)
-    est_atr_1y = float(ret.abs().mean() * 1.35 * 100.0)
-    est_atr_14 = float(ret.tail(14).abs().mean() * 1.35 * 100.0)
+    ret = df["close"].pct_change().dropna()
+    atr_60 = float(ret.tail(60).abs().mean() * 1.35 * 100.0)
+    atr_14 = float(ret.tail(14).abs().mean() * 1.35 * 100.0)
 
-    raw_step = max(est_atr_1y * 1.35, est_atr_14 * 1.2)
-    grid_step = float(np.clip(round(raw_step * 2) / 2.0, 2.5, 6.5))
+    raw_step = max(atr_60 * 1.3, atr_14 * 1.2)
+    step = float(np.clip(round(raw_step * 2) / 2.0, 2.5, 6.5))
 
-    if ann_vol < 22.0:
-        status, cls = "低波不建议", "g-muted"
-    elif pct >= 80.0:
-        status, cls = "高位不开网", "g-warn"
-    elif pct <= 25.0 and not bot_note:
-        status, cls = "低位优选", "g-good"
-    elif pct <= 25.0 and bot_note:
-        status, cls = "防单边阴跌", "g-caution"
+    # 向下兜底至少 20% 所需份数（4 ~ 8 份）
+    tranches = int(np.clip(math.ceil(20.0 / step), 4, 8))
+    band_pct = round(step * tranches, 1)
+
+    latest_close = float(df["close"].iloc[-1])
+    ma20 = float(df["close"].tail(20).mean())
+    below_ma20 = latest_close < ma20
+
+    # 网格区间描述
+    if pct >= 80.0:
+        grid_main = "高位不开新网"
+        grid_sub = f"参考步长 {step:.1f}% · 建议暂停建网"
     else:
-        status, cls = "仅底仓T", "g-neutral"
+        grid_main = f"步长 {step:.1f}% · {tranches} 份"
+        grid_sub = f"区间 -{band_pct:.1f}% ~ +{band_pct:.1f}%"
+
+    # 止盈操作指令
+    if pct >= top_th:
+        if top_note == "动量警报":
+            if below_ma20:
+                tp_main = "已破20日线 · 执行止盈"
+                tp_cls = "tp-alert"
+            else:
+                tp_main = "守20日线 · 破线止盈"
+                tp_cls = "tp-warn"
+            tp_sub = f"MA20={ma20:.2f}（网格仓全部止盈）"
+        else:
+            tp_main = "触顶 · 分批止盈清仓"
+            tp_cls = "tp-alert"
+            tp_sub = f"已达 {int(top_th)}% 顶部阈值"
+    elif pct > 80.0:
+        tp_main = "停止开网 · 逢高减仓"
+        tp_cls = "tp-warn"
+        tp_sub = f"底仓守 {int(top_th)}% 分位" + ("破MA20" if top_note == "动量警报" else "止盈")
+    else:
+        tp_main = f"网格每涨 {step:.1f}% 卖1份"
+        tp_cls = "tp-normal"
+        base_rule = f"底仓持至 {int(top_th)}% 破MA20" if top_note == "动量警报" else f"底仓持至 {int(top_th)}% 分位"
+        tp_sub = f"破 +{band_pct:.1f}% 停网 · {base_rule}"
 
     return {
-        "ann_vol": round(ann_vol, 1),
-        "est_atr_14": round(est_atr_14, 2),
-        "grid_step": grid_step,
-        "grid_status": status,
-        "grid_cls": cls,
+        "grid_step": step,
+        "grid_tranches": tranches,
+        "band_pct": band_pct,
+        "grid_main": grid_main,
+        "grid_sub": grid_sub,
+        "tp_main": tp_main,
+        "tp_sub": tp_sub,
+        "tp_cls": tp_cls,
     }
 
 
@@ -227,7 +241,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>A股40核心行业指数 · 年线偏离率与网格步长监控</title>
+  <title>A股40核心行业指数 · 网格与分位监控</title>
   <style>
     :root {
       --bg: #f8fafc;
@@ -242,7 +256,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
       background: var(--bg); color: var(--text);
     }
-    .container { max-width: 1360px; margin: 0 auto; }
+    .container { max-width: 1420px; margin: 0 auto; }
     header {
       display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end;
       gap: 12px; margin-bottom: 18px;
@@ -328,18 +342,10 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       margin-left: 4px; white-space: nowrap;
     }
 
-    /* 网格步长状态胶囊 */
-    .step-val { font-size: 15px; font-weight: 700; }
-    .g-pill {
-      display: inline-block; font-size: 11px; font-weight: 600;
-      padding: 1px 6px; border-radius: 4px; margin-left: 6px; white-space: nowrap;
-    }
-    .g-good    { background: #0f766e; color: #fff; }
-    .g-caution { background: #b45309; color: #fff; }
-    .g-neutral { background: rgba(15,23,42,0.08); color: #334155; }
-    .g-warn    { background: #be123c; color: #fff; }
-    .g-muted   { background: rgba(100,116,139,0.16); color: #64748b; }
-    .step-muted { color: #64748b; font-weight: 500; text-decoration: line-through; }
+    .plan-main { font-weight: 600; color: #0f172a; white-space: nowrap; }
+    .tp-normal { font-weight: 600; color: #0f172a; white-space: nowrap; }
+    .tp-warn   { font-weight: 700; color: #b45309; white-space: nowrap; }
+    .tp-alert  { font-weight: 700; color: #991b1b; white-space: nowrap; }
 
     .toast {
       position: fixed; bottom: 20px; right: 20px; background: #0f172a; color: #fff;
@@ -353,7 +359,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
   <div class="container">
     <header>
       <div>
-        <h1>A股40核心行业指数 · 年线偏离率与网格步长监控</h1>
+        <h1>A股40核心行业指数 · 分位与网格执行看板</h1>
         <div class="meta" id="metaInfo"></div>
       </div>
       <div class="meta">由 GitHub Actions 每日收盘后自动更新</div>
@@ -379,10 +385,10 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
             <th data-key="index_name">指数名称 ⇅</th>
             <th data-key="fund_code">基金代码 ⇅</th>
             <th data-key="fund_name">基金名称 ⇅</th>
-            <th data-key="close">最新收盘 / 偏离率 ⇅</th>
             <th data-key="pct">当前分位 ⇅</th>
             <th data-key="bottom_th">阈值分位 ⇅</th>
-            <th data-key="grid_step">建议网格步长 ⇅</th>
+            <th data-key="grid_step">网格区间与份数 ⇅</th>
+            <th data-key="tp_main">止盈操作 ⇅</th>
           </tr>
         </thead>
         <tbody id="tableBody"></tbody>
@@ -448,7 +454,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         if (currentFilter !== "ALL" && x.level !== currentFilter) return false;
         if (sec !== "ALL" && x.sector !== sec) return false;
         if (q) {
-          const hay = `${x.index_code} ${x.index_name} ${x.fund_code} ${x.fund_name} ${x.sector} ${x.grid_status}`.toLowerCase();
+          const hay = `${x.index_code} ${x.index_name} ${x.fund_code} ${x.fund_name} ${x.sector}`.toLowerCase();
           if (!hay.includes(q)) return false;
         }
         return true;
@@ -462,24 +468,19 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
 
       const tbody = document.getElementById("tableBody");
       tbody.innerHTML = rows.map(x => {
-        const biasStr = (x.bias_pct >= 0 ? "+" : "") + x.bias_pct.toFixed(2) + "%";
+        const biasStr = (x.bias_pct >= 0 ? "+" : "") + x.bias_pct.toFixed(1) + "%";
         const botTag = x.bottom_note ? `<span class="tag-note">${x.bottom_note}</span>` : "";
         const topTag = x.top_note ? `<span class="tag-note">${x.top_note}</span>` : "";
-        const stepClass = x.grid_cls === "g-muted" ? "step-muted" : "step-val";
         return `
           <tr class="row-${x.level}">
             <td>
               <div class="idx-name">${x.index_name}</div>
-              <div class="sub-meta">${x.index_code} · ${x.sector} · 样本${x.years}年（${x.trade_date}）</div>
+              <div class="sub-meta">${x.index_code} · ${x.sector} · 收 ${x.close.toFixed(2)}（偏离 ${biasStr}）</div>
             </td>
             <td>
               <span class="mono copyable" title="点击复制" onclick="navigator.clipboard.writeText('${x.fund_code}'); showToast('已复制 ${x.fund_code}')">${x.fund_code}</span>
             </td>
             <td>${x.fund_name}</td>
-            <td>
-              <div class="mono">${x.close.toFixed(2)}</div>
-              <div class="sub-meta">年线偏离 ${biasStr}</div>
-            </td>
             <td>
               <span class="pct-val">${x.pct.toFixed(1)}%</span>
               <span class="badge b-${x.level}">${x.level_label}</span>
@@ -489,11 +490,12 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
               <div class="sub-meta">顶 <strong>${x.top_th}%</strong>${topTag}</div>
             </td>
             <td>
-              <div>
-                <span class="mono ${stepClass}">${x.grid_step.toFixed(1)}%</span>
-                <span class="g-pill ${x.grid_cls}">${x.grid_status}</span>
-              </div>
-              <div class="sub-meta">年化波 ${x.ann_vol.toFixed(1)}% · ATR14 ${x.est_atr_14.toFixed(2)}%</div>
+              <div class="plan-main">${x.grid_main}</div>
+              <div class="sub-meta">${x.grid_sub}</div>
+            </td>
+            <td>
+              <div class="${x.tp_cls}">${x.tp_main}</div>
+              <div class="sub-meta">${x.tp_sub}</div>
             </td>
           </tr>
         `;
@@ -504,7 +506,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       th.onclick = () => {
         const k = th.dataset.key;
         if (sortKey === k) sortAsc = !sortAsc;
-        else { sortKey = k; sortAsc = (k === "pct" || k === "bottom_th"); }
+        else { sortKey = k; sortAsc = (k === "pct" || k === "bottom_th" || k === "grid_step"); }
         renderTable();
       };
     });
@@ -537,12 +539,11 @@ def main():
 
         pct = round(float((valid_bias <= latest["bias250"]).mean() * 100.0), 1)
         bias_pct = round(float(latest["bias250"] * 100.0), 2)
-        years = round((df["date"].max() - df["date"].min()).days / 365.25, 1)
         trade_date = latest["date"].strftime("%Y-%m-%d")
         latest_dates.append(trade_date)
 
         level, level_label = classify_signal(pct, bot_th, top_th)
-        grid_info = calc_grid_params(df, pct, bot_note)
+        plan = calc_forward_grid_plan(df, pct, top_th, top_note)
 
         items.append({
             "index_code": code,
@@ -554,19 +555,15 @@ def main():
             "close": round(float(latest["close"]), 2),
             "bias_pct": bias_pct,
             "pct": pct,
-            "years": years,
             "bottom_th": int(bot_th),
             "bottom_note": bot_note,
             "top_th": int(top_th),
             "top_note": top_note,
             "level": level,
             "level_label": level_label,
-            **grid_info,
+            **plan,
         })
-        print(
-            f"[OK] {code} {name:14s} | {trade_date} | pct={pct:5.1f}% | "
-            f"step={grid_info['grid_step']:.1f}% ({grid_info['grid_status']})"
-        )
+        print(f"[OK] {code} {name:14s} | {trade_date} | pct={pct:5.1f}% | {plan['grid_main']} | {plan['tp_main']}")
 
     items.sort(key=lambda x: x["pct"])
     payload = {
