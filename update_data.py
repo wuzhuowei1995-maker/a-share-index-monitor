@@ -27,7 +27,6 @@ SESSION.headers.update({
 
 
 def clean_series(df, max_gap_days=30):
-    """标准化 ['date', 'close']，剔除 <=0 脏值并切除基日孤立占位断档"""
     if df is None or df.empty:
         return pd.DataFrame(columns=["date", "close"])
     df = df[["date", "close"]].copy()
@@ -73,7 +72,12 @@ def fetch_cni(code, start_date, end_date):
 def fetch_csindex(code, start_date, end_date):
     url = "https://www.csindex.com.cn/csindex-home/perf/index-perf"
     try:
-        r = SESSION.get(url, params={"indexCode": code, "startDate": start_date, "endDate": end_date}, timeout=12)
+        r = SESSION.get(
+            url,
+            params={"indexCode": code, "startDate": start_date, "endDate": end_date},
+            headers={"Referer": "https://www.csindex.com.cn/"},
+            timeout=12,
+        )
         data = r.json().get("data") or []
         if data:
             rows = [(x["tradeDate"], x["close"]) for x in data if x.get("close") is not None]
@@ -101,6 +105,39 @@ def fetch_eastmoney(code, market_id, start_date, end_date="20500101", retries=2)
         except Exception:
             time.sleep(1.0 + attempt)
     return pd.DataFrame(columns=["date", "close"])
+
+
+def fetch_etf_spot_prices(fund_codes):
+    """通过腾讯行情接口一次性批量抓取场内 ETF 最新价（精确到 0.001 元）"""
+    mkt_codes = []
+    for fc in fund_codes:
+        s = str(fc).strip()
+        if len(s) == 6 and s.isdigit():
+            if s.startswith(("50", "51", "52", "56", "58")):
+                mkt_codes.append(f"sh{s}")
+            elif s.startswith(("15", "16")):
+                mkt_codes.append(f"sz{s}")
+
+    prices = {}
+    for i in range(0, len(mkt_codes), 30):
+        batch = mkt_codes[i:i + 30]
+        try:
+            r = SESSION.get("https://qt.gtimg.cn/q=" + ",".join(batch), timeout=10)
+            r.encoding = "gbk"
+            for line in r.text.strip().splitlines():
+                if '="' not in line:
+                    continue
+                parts = line.split('="', 1)[1].rstrip('";').split("~")
+                if len(parts) > 4:
+                    fcode = parts[2].strip()
+                    px = float(parts[3]) if parts[3] else 0.0
+                    if px <= 0 and parts[4]:
+                        px = float(parts[4])
+                    if px > 0:
+                        prices[fcode] = round(px, 3)
+        except Exception:
+            continue
+    return prices
 
 
 def update_single_index(code, kind):
@@ -171,20 +208,12 @@ def classify_signal(pct, bottom_th, top_th):
 
 
 def calc_forward_grid_plan(df, pct, top_th, top_note):
-    """
-    面向未来行情的极简三要素测算：
-      1. 步长：取近60日与近14日波幅的较大值，按 0.5% 取整，限制在 [2.5%, 6.5%]
-      2. 份数：保证向下至少兜底 20%，份数 = ceil(20 / 步长)，限制在 [4, 8] 份
-      3. 区间 & 止盈操作：对称展开区间 + 分层止盈指令
-    """
     ret = df["close"].pct_change().dropna()
     atr_60 = float(ret.tail(60).abs().mean() * 1.35 * 100.0)
     atr_14 = float(ret.tail(14).abs().mean() * 1.35 * 100.0)
 
     raw_step = max(atr_60 * 1.3, atr_14 * 1.2)
     step = float(np.clip(round(raw_step * 2) / 2.0, 2.5, 6.5))
-
-    # 向下兜底至少 20% 所需份数（4 ~ 8 份）
     tranches = int(np.clip(math.ceil(20.0 / step), 4, 8))
     band_pct = round(step * tranches, 1)
 
@@ -192,7 +221,6 @@ def calc_forward_grid_plan(df, pct, top_th, top_note):
     ma20 = float(df["close"].tail(20).mean())
     below_ma20 = latest_close < ma20
 
-    # 网格区间描述
     if pct >= 80.0:
         grid_main = "高位不开新网"
         grid_sub = f"参考步长 {step:.1f}% · 建议暂停建网"
@@ -200,27 +228,21 @@ def calc_forward_grid_plan(df, pct, top_th, top_note):
         grid_main = f"步长 {step:.1f}% · {tranches} 份"
         grid_sub = f"区间 -{band_pct:.1f}% ~ +{band_pct:.1f}%"
 
-    # 止盈操作指令
     if pct >= top_th:
         if top_note == "动量警报":
             if below_ma20:
-                tp_main = "已破20日线 · 执行止盈"
-                tp_cls = "tp-alert"
+                tp_main, tp_cls = "已破20日线 · 执行止盈", "tp-alert"
             else:
-                tp_main = "守20日线 · 破线止盈"
-                tp_cls = "tp-warn"
+                tp_main, tp_cls = "守20日线 · 破线止盈", "tp-warn"
             tp_sub = f"MA20={ma20:.2f}（网格仓全部止盈）"
         else:
-            tp_main = "触顶 · 分批止盈清仓"
-            tp_cls = "tp-alert"
+            tp_main, tp_cls = "触顶 · 分批止盈清仓", "tp-alert"
             tp_sub = f"已达 {int(top_th)}% 顶部阈值"
     elif pct > 80.0:
-        tp_main = "停止开网 · 逢高减仓"
-        tp_cls = "tp-warn"
+        tp_main, tp_cls = "停止开网 · 逢高减仓", "tp-warn"
         tp_sub = f"底仓守 {int(top_th)}% 分位" + ("破MA20" if top_note == "动量警报" else "止盈")
     else:
-        tp_main = f"网格每涨 {step:.1f}% 卖1份"
-        tp_cls = "tp-normal"
+        tp_main, tp_cls = f"网格每涨 {step:.1f}% 卖1份", "tp-normal"
         base_rule = f"底仓持至 {int(top_th)}% 破MA20" if top_note == "动量警报" else f"底仓持至 {int(top_th)}% 分位"
         tp_sub = f"破 +{band_pct:.1f}% 停网 · {base_rule}"
 
@@ -228,6 +250,8 @@ def calc_forward_grid_plan(df, pct, top_th, top_note):
         "grid_step": step,
         "grid_tranches": tranches,
         "band_pct": band_pct,
+        "ma20": round(ma20, 2),
+        "below_ma20": bool(below_ma20),
         "grid_main": grid_main,
         "grid_sub": grid_sub,
         "tp_main": tp_main,
@@ -241,7 +265,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>A股40核心行业指数 · 网格与分位监控</title>
+  <title>A股40核心行业指数 · 分位与网格执行看板</title>
   <style>
     :root {
       --bg: #f8fafc;
@@ -256,15 +280,27 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
       background: var(--bg); color: var(--text);
     }
-    .container { max-width: 1420px; margin: 0 auto; }
+    .container { max-width: 1460px; margin: 0 auto; }
     header {
-      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end;
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
       gap: 12px; margin-bottom: 18px;
     }
     h1 { margin: 0; font-size: 22px; font-weight: 700; letter-spacing: -0.02em; }
-    .meta { font-size: 13px; color: var(--muted); }
+    .meta { font-size: 13px; color: var(--muted); margin-top: 3px; }
+    .nav-btn {
+      display: inline-flex; align-items: center; gap: 8px;
+      text-decoration: none; background: #0f172a; color: #fff;
+      padding: 9px 16px; border-radius: 9px; font-size: 13px; font-weight: 600;
+      transition: background .15s;
+    }
+    .nav-btn:hover { background: #1e293b; }
+    .nav-count {
+      background: #22c55e; color: #052e16; font-size: 12px; font-weight: 800;
+      padding: 1px 7px; border-radius: 999px;
+    }
+
     .summary-grid {
-      display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
       gap: 10px; margin-bottom: 16px;
     }
     .stat-card {
@@ -279,6 +315,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     .c-yellow { color: #a16207; }
     .c-lightred { color: #e11d48; }
     .c-darkred { color: #991b1b; }
+    .c-blue { color: #2563eb; }
 
     .controls {
       display: flex; flex-wrap: wrap; gap: 10px; align-items: center;
@@ -289,6 +326,11 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       background: #fff; font-size: 13px; color: var(--text);
     }
     .controls input { min-width: 220px; }
+    .btn-clear {
+      padding: 8px 12px; border: 1px solid #cbd5e1; border-radius: 8px;
+      background: #fff; color: #475569; font-size: 12px; font-weight: 600; cursor: pointer;
+    }
+    .btn-clear:hover { background: #f1f5f9; color: #0f172a; }
     .legend {
       margin-left: auto; display: flex; flex-wrap: wrap; gap: 8px; font-size: 12px; color: var(--muted);
     }
@@ -301,12 +343,12 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     table { width: 100%; border-collapse: collapse; font-size: 14px; }
     thead th {
       position: sticky; top: 0; background: #f1f5f9; color: #334155;
-      font-weight: 600; text-align: left; padding: 11px 12px;
+      font-weight: 600; text-align: left; padding: 11px 10px;
       border-bottom: 1px solid var(--border); white-space: nowrap;
-      cursor: pointer; user-select: none;
+      cursor: pointer; user-select: none; z-index: 2;
     }
     thead th:hover { background: #e2e8f0; }
-    tbody td { padding: 10px 12px; border-bottom: 1px solid #f1f5f9; vertical-align: middle; }
+    tbody td { padding: 10px 10px; border-bottom: 1px solid #f1f5f9; vertical-align: middle; }
     tbody tr:last-child td { border-bottom: none; }
 
     /* 四档核心着色 */
@@ -319,6 +361,41 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     tr.row-darkred  { background-color: #fca5a5; }
     tr.row-darkred:hover { background-color: #f87171; }
     tr.row-normal:hover { background-color: #f8fafc; }
+
+    /* 高相关冲突置灰样式（覆盖背景，保留警示标签清晰度） */
+    tr.row-corr-dim {
+      background-color: #f1f5f9 !important;
+      color: #94a3b8 !important;
+    }
+    tr.row-corr-dim .idx-name,
+    tr.row-corr-dim .plan-main,
+    tr.row-corr-dim .pct-val,
+    tr.row-corr-dim .tp-normal,
+    tr.row-corr-dim .tp-warn,
+    tr.row-corr-dim .tp-alert,
+    tr.row-corr-dim .mono {
+      color: #94a3b8 !important;
+    }
+    tr.row-corr-dim .badge { opacity: 0.45; }
+    tr.row-selected {
+      box-shadow: inset 4px 0 0 #2563eb;
+    }
+
+    .chk-cell { text-align: center; width: 66px; }
+    .atr-chk {
+      width: 18px; height: 18px; cursor: pointer; accent-color: #2563eb;
+      vertical-align: middle;
+    }
+    .corr-warn-tag {
+      display: inline-block; margin-top: 4px; font-size: 11px; font-weight: 700;
+      padding: 2px 7px; border-radius: 5px; background: #fff7ed;
+      border: 1px solid #fb923c; color: #c2410c; white-space: nowrap;
+    }
+    .corr-overlap-tag {
+      display: inline-block; margin-top: 4px; font-size: 11px; font-weight: 700;
+      padding: 2px 7px; border-radius: 5px; background: #fef2f2;
+      border: 1px solid #f87171; color: #b91c1c; white-space: nowrap;
+    }
 
     .idx-name { font-weight: 600; color: #0f172a; }
     .sub-meta { font-size: 12px; color: #475569; margin-top: 2px; white-space: nowrap; }
@@ -350,7 +427,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     .toast {
       position: fixed; bottom: 20px; right: 20px; background: #0f172a; color: #fff;
       padding: 8px 14px; border-radius: 8px; font-size: 13px; opacity: 0;
-      transition: opacity .2s; pointer-events: none;
+      transition: opacity .2s; pointer-events: none; z-index: 99;
     }
     .toast.show { opacity: 0.92; }
   </style>
@@ -362,7 +439,11 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         <h1>A股40核心行业指数 · 分位与网格执行看板</h1>
         <div class="meta" id="metaInfo"></div>
       </div>
-      <div class="meta">由 GitHub Actions 每日收盘后自动更新</div><a href="./margin_grid.html" style="text-decoration:none;background:#0f172a;color:#fff;padding:7px 14px;border-radius:8px;font-size:13px;font-weight:600;">进入 4.5% 融资网格实操页 →</a>
+      <a class="nav-btn" href="./margin_grid.html" id="goGridBtn">
+        <span>进入网格实操指引页</span>
+        <span class="nav-count" id="navAtrCount">0 只 ATR</span>
+        <span>→</span>
+      </a>
     </header>
 
     <div class="summary-grid" id="summaryCards"></div>
@@ -370,11 +451,13 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     <div class="controls">
       <input type="text" id="searchInput" placeholder="搜索指数名 / 指数代码 / 基金代码 / 基金名..." />
       <select id="sectorSelect"><option value="ALL">全部大类</option></select>
+      <button class="btn-clear" onclick="clearSelectedAtr()">清空已选 ATR 网格</button>
       <div class="legend">
         <span><i class="dot" style="background:#22c55e"></i>跌破底部</span>
         <span><i class="dot" style="background:#eab308"></i>跌破10%</span>
         <span><i class="dot" style="background:#fb7185"></i>超过80%</span>
         <span><i class="dot" style="background:#991b1b"></i>触发顶部</span>
+        <span><i class="dot" style="background:#cbd5e1;border:1px solid #94a3b8"></i>与已选强相关(≥0.75)</span>
       </div>
     </div>
 
@@ -382,6 +465,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       <table>
         <thead>
           <tr>
+            <th class="chk-cell" data-key="_selected">ATR网格</th>
             <th data-key="index_name">指数名称 ⇅</th>
             <th data-key="fund_code">基金代码 ⇅</th>
             <th data-key="fund_name">基金名称 ⇅</th>
@@ -395,13 +479,16 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       </table>
     </div>
   </div>
-  <div class="toast" id="toast">已复制基金代码</div>
+  <div class="toast" id="toast">已复制</div>
 
   <script>
     const PAYLOAD = __PAYLOAD_JSON__;
+    const ATR_STORAGE_KEY = "selected_atr_grids_v1";
+
     let currentFilter = "ALL";
     let sortKey = "pct";
     let sortAsc = true;
+    let selectedAtr = new Set(loadSelectedAtr());
 
     const metaEl = document.getElementById("metaInfo");
     metaEl.textContent = `最新交易日：${PAYLOAD.latest_trade_date} ｜ 页面构建时间：${PAYLOAD.generated_at}（北京时间）｜ 共 ${PAYLOAD.items.length} 只指数`;
@@ -414,11 +501,72 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       sectorSel.appendChild(opt);
     });
 
+    function loadSelectedAtr() {
+      try {
+        const arr = JSON.parse(localStorage.getItem(ATR_STORAGE_KEY) || "[]");
+        const validSet = new Set(PAYLOAD.items.map(x => x.index_code));
+        return Array.isArray(arr) ? arr.filter(c => validSet.has(c)) : [];
+      } catch {
+        return [];
+      }
+    }
+
+    function saveSelectedAtr() {
+      localStorage.setItem(ATR_STORAGE_KEY, JSON.stringify([...selectedAtr]));
+      document.getElementById("navAtrCount").textContent = `${selectedAtr.size} 只 ATR`;
+    }
+
+    function getConflicts(item) {
+      const peers = item.high_corr || [];
+      return peers.filter(p => selectedAtr.has(p.code));
+    }
+
+    function toggleAtr(code, checkboxEl) {
+      const item = PAYLOAD.items.find(x => x.index_code === code);
+      if (!item) return;
+
+      if (checkboxEl.checked) {
+        const conflicts = getConflicts(item);
+        if (conflicts.length > 0) {
+          const detail = conflicts.map(c => `• ${c.name}（周度相关性 ${c.corr.toFixed(2)}）`).join("\n");
+          const msg =
+            `【高相关性风险警告】\n\n` +
+            `「${item.index_name}」与你已选的以下 ATR 网格标的强相关（≥ 0.75）：\n` +
+            `${detail}\n\n` +
+            `同时开启网格会叠加同源风险，下跌时易同步抽干现金。\n` +
+            `确定仍要强行加入第二页吗？`;
+          if (!window.confirm(msg)) {
+            checkboxEl.checked = false;
+            return;
+          }
+        }
+        selectedAtr.add(code);
+        showToast(`已将「${item.index_name}」同步至第二页 ATR 实操指引`);
+      } else {
+        selectedAtr.delete(code);
+        showToast(`已从 ATR 网格移除「${item.index_name}」`);
+      }
+      saveSelectedAtr();
+      renderSummary();
+      renderTable();
+    }
+
+    function clearSelectedAtr() {
+      if (selectedAtr.size === 0) return;
+      if (!window.confirm(`确定清空已勾选的 ${selectedAtr.size} 只 ATR 网格标的吗？`)) return;
+      selectedAtr.clear();
+      saveSelectedAtr();
+      renderSummary();
+      renderTable();
+      showToast("已清空全部 ATR 勾选");
+    }
+
     function renderSummary() {
-      const counts = { ALL: PAYLOAD.items.length, green: 0, yellow: 0, lightred: 0, darkred: 0 };
+      const counts = { ALL: PAYLOAD.items.length, SELECTED: selectedAtr.size, green: 0, yellow: 0, lightred: 0, darkred: 0 };
       PAYLOAD.items.forEach(x => { if (counts[x.level] !== undefined) counts[x.level]++; });
       const cards = [
         { k: "ALL", label: "全部监控指数", val: counts.ALL, cls: "" },
+        { k: "SELECTED", label: "已选 ATR 网格", val: counts.SELECTED, cls: "c-blue" },
         { k: "green", label: "跌破底部（绿）", val: counts.green, cls: "c-green" },
         { k: "yellow", label: "跌破10%分位（黄）", val: counts.yellow, cls: "c-yellow" },
         { k: "lightred", label: "超过80%分位（浅红）", val: counts.lightred, cls: "c-lightred" },
@@ -444,14 +592,18 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       const t = document.getElementById("toast");
       t.textContent = msg;
       t.classList.add("show");
-      setTimeout(() => t.classList.remove("show"), 1300);
+      setTimeout(() => t.classList.remove("show"), 1600);
     }
 
     function renderTable() {
       const q = document.getElementById("searchInput").value.trim().toLowerCase();
       const sec = sectorSel.value;
       let rows = PAYLOAD.items.filter(x => {
-        if (currentFilter !== "ALL" && x.level !== currentFilter) return false;
+        if (currentFilter === "SELECTED") {
+          if (!selectedAtr.has(x.index_code)) return false;
+        } else if (currentFilter !== "ALL" && x.level !== currentFilter) {
+          return false;
+        }
         if (sec !== "ALL" && x.sector !== sec) return false;
         if (q) {
           const hay = `${x.index_code} ${x.index_name} ${x.fund_code} ${x.fund_name} ${x.sector}`.toLowerCase();
@@ -461,6 +613,12 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       });
 
       rows.sort((a, b) => {
+        if (sortKey === "_selected") {
+          const sa = selectedAtr.has(a.index_code) ? 1 : 0;
+          const sb = selectedAtr.has(b.index_code) ? 1 : 0;
+          if (sa !== sb) return sortAsc ? sb - sa : sa - sb;
+          return a.pct - b.pct;
+        }
         const va = a[sortKey], vb = b[sortKey];
         if (typeof va === "number" && typeof vb === "number") return sortAsc ? va - vb : vb - va;
         return sortAsc ? String(va).localeCompare(String(vb), "zh") : String(vb).localeCompare(String(va), "zh");
@@ -468,14 +626,39 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
 
       const tbody = document.getElementById("tableBody");
       tbody.innerHTML = rows.map(x => {
+        const isSel = selectedAtr.has(x.index_code);
+        const conflicts = getConflicts(x);
+        const isDim = !isSel && conflicts.length > 0;
+
+        let rowClasses = [`row-${x.level}`];
+        if (isDim) rowClasses.push("row-corr-dim");
+        if (isSel) rowClasses.push("row-selected");
+
         const biasStr = (x.bias_pct >= 0 ? "+" : "") + x.bias_pct.toFixed(1) + "%";
         const botTag = x.bottom_note ? `<span class="tag-note">${x.bottom_note}</span>` : "";
         const topTag = x.top_note ? `<span class="tag-note">${x.top_note}</span>` : "";
+        const etfPxStr = x.etf_close ? ` · ETF ¥${x.etf_close.toFixed(3)}` : "";
+
+        let corrHtml = "";
+        if (conflicts.length > 0) {
+          const topC = conflicts[0];
+          const more = conflicts.length > 1 ? ` 等${conflicts.length}只` : "";
+          corrHtml = isSel
+            ? `<div><span class="corr-overlap-tag">⚠️ 与已选「${topC.name}」重叠(${topC.corr.toFixed(2)})${more}</span></div>`
+            : `<div><span class="corr-warn-tag">强相关置灰：${topC.name}(${topC.corr.toFixed(2)})${more}</span></div>`;
+        }
+
         return `
-          <tr class="row-${x.level}">
+          <tr class="${rowClasses.join(' ')}">
+            <td class="chk-cell">
+              <input type="checkbox" class="atr-chk" ${isSel ? "checked" : ""}
+                     onchange="toggleAtr('${x.index_code}', this)"
+                     title="${isDim ? '与已选标的强相关，点击将弹出风险警告' : '勾选后自动加入第二页 ATR 网格指引'}" />
+            </td>
             <td>
               <div class="idx-name">${x.index_name}</div>
-              <div class="sub-meta">${x.index_code} · ${x.sector} · 收 ${x.close.toFixed(2)}（偏离 ${biasStr}）</div>
+              <div class="sub-meta">${x.index_code} · ${x.sector} · 偏离 ${biasStr}${etfPxStr}</div>
+              ${corrHtml}
             </td>
             <td>
               <span class="mono copyable" title="点击复制" onclick="navigator.clipboard.writeText('${x.fund_code}'); showToast('已复制 ${x.fund_code}')">${x.fund_code}</span>
@@ -506,13 +689,14 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       th.onclick = () => {
         const k = th.dataset.key;
         if (sortKey === k) sortAsc = !sortAsc;
-        else { sortKey = k; sortAsc = (k === "pct" || k === "bottom_th" || k === "grid_step"); }
+        else { sortKey = k; sortAsc = (k === "pct" || k === "bottom_th" || k === "grid_step" || k === "_selected"); }
         renderTable();
       };
     });
     document.getElementById("searchInput").oninput = renderTable;
     sectorSel.onchange = renderTable;
 
+    saveSelectedAtr();
     renderSummary();
     renderTable();
   </script>
@@ -524,6 +708,11 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
 def main():
     items = []
     latest_dates = []
+    close_series_map = {}
+
+    # 批量抓一次全部 40 只场内 ETF 的最新真实盘口价
+    etf_price_map = fetch_etf_spot_prices([r[4] for r in INDEX_CONFIG])
+    print(f"[INFO] 批量获取场内 ETF 最新价成功：{len(etf_price_map)} 只")
 
     for row in INDEX_CONFIG:
         code, name, sector, kind, fund_code, fund_name, bot_th, bot_note, top_th, top_note = row
@@ -531,6 +720,8 @@ def main():
         if len(df) < 260:
             print(f"[WARN] {code} {name} 数据不足 ({len(df)} 条)，跳过")
             continue
+
+        close_series_map[code] = df.set_index("date")["close"]
 
         df["ma250"] = df["close"].rolling(250).mean()
         df["bias250"] = (df["close"] - df["ma250"]) / df["ma250"]
@@ -551,6 +742,7 @@ def main():
             "sector": sector,
             "fund_code": fund_code,
             "fund_name": fund_name,
+            "etf_close": etf_price_map.get(str(fund_code).strip()),
             "trade_date": trade_date,
             "close": round(float(latest["close"]), 2),
             "bias_pct": bias_pct,
@@ -563,7 +755,32 @@ def main():
             "level_label": level_label,
             **plan,
         })
-        print(f"[OK] {code} {name:14s} | {trade_date} | pct={pct:5.1f}% | {plan['grid_main']} | {plan['tp_main']}")
+        print(f"[OK] {code} {name:14s} | {trade_date} | pct={pct:5.1f}% | ETF={etf_price_map.get(str(fund_code).strip())} | {plan['grid_main']}")
+
+    # 现算 40 池周度收益率相关性矩阵，标记所有 >= 0.75 强相关对
+    corr_map = {it["index_code"]: [] for it in items}
+    if len(close_series_map) >= 2:
+        panel = pd.DataFrame(close_series_map).sort_index()
+        weekly_ret = panel.resample("W-FRI").last().dropna(how="all").pct_change(fill_method=None)
+        corr_mat = weekly_ret.corr(min_periods=52)
+        name_lookup = {it["index_code"]: it["index_name"] for it in items}
+        for c1 in corr_mat.columns:
+            peers = []
+            for c2 in corr_mat.columns:
+                if c1 == c2:
+                    continue
+                val = corr_mat.loc[c1, c2]
+                if pd.notna(val) and val >= 0.75:
+                    peers.append({
+                        "code": c2,
+                        "name": name_lookup.get(c2, c2),
+                        "corr": round(float(val), 2),
+                    })
+            peers.sort(key=lambda x: x["corr"], reverse=True)
+            corr_map[c1] = peers
+
+    for it in items:
+        it["high_corr"] = corr_map.get(it["index_code"], [])
 
     items.sort(key=lambda x: x["pct"])
     payload = {
@@ -579,7 +796,7 @@ def main():
     with open(os.path.join(DOCS_DIR, "index.html"), "w", encoding="utf-8") as f:
         f.write(html)
 
-    print(f"\n生成完成：共 {len(items)} 只指数 -> {DOCS_DIR}/index.html")
+    print(f"\n生成完成：共 {len(items)} 只指数（含相关性矩阵与ETF现价）-> {DOCS_DIR}/index.html")
 
 
 if __name__ == "__main__":
