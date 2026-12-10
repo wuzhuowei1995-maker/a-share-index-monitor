@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>A股40核心行业指数 · 网格与分位监控</title>
+  <title>A股40核心行业指数 · 分位与网格执行看板</title>
   <style>
     :root {
       --bg: #f8fafc;
@@ -18,15 +18,27 @@
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
       background: var(--bg); color: var(--text);
     }
-    .container { max-width: 1420px; margin: 0 auto; }
+    .container { max-width: 1460px; margin: 0 auto; }
     header {
-      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end;
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
       gap: 12px; margin-bottom: 18px;
     }
     h1 { margin: 0; font-size: 22px; font-weight: 700; letter-spacing: -0.02em; }
-    .meta { font-size: 13px; color: var(--muted); }
+    .meta { font-size: 13px; color: var(--muted); margin-top: 3px; }
+    .nav-btn {
+      display: inline-flex; align-items: center; gap: 8px;
+      text-decoration: none; background: #0f172a; color: #fff;
+      padding: 9px 16px; border-radius: 9px; font-size: 13px; font-weight: 600;
+      transition: background .15s;
+    }
+    .nav-btn:hover { background: #1e293b; }
+    .nav-count {
+      background: #22c55e; color: #052e16; font-size: 12px; font-weight: 800;
+      padding: 1px 7px; border-radius: 999px;
+    }
+
     .summary-grid {
-      display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
       gap: 10px; margin-bottom: 16px;
     }
     .stat-card {
@@ -41,6 +53,7 @@
     .c-yellow { color: #a16207; }
     .c-lightred { color: #e11d48; }
     .c-darkred { color: #991b1b; }
+    .c-blue { color: #2563eb; }
 
     .controls {
       display: flex; flex-wrap: wrap; gap: 10px; align-items: center;
@@ -51,6 +64,11 @@
       background: #fff; font-size: 13px; color: var(--text);
     }
     .controls input { min-width: 220px; }
+    .btn-clear {
+      padding: 8px 12px; border: 1px solid #cbd5e1; border-radius: 8px;
+      background: #fff; color: #475569; font-size: 12px; font-weight: 600; cursor: pointer;
+    }
+    .btn-clear:hover { background: #f1f5f9; color: #0f172a; }
     .legend {
       margin-left: auto; display: flex; flex-wrap: wrap; gap: 8px; font-size: 12px; color: var(--muted);
     }
@@ -63,12 +81,12 @@
     table { width: 100%; border-collapse: collapse; font-size: 14px; }
     thead th {
       position: sticky; top: 0; background: #f1f5f9; color: #334155;
-      font-weight: 600; text-align: left; padding: 11px 12px;
+      font-weight: 600; text-align: left; padding: 11px 10px;
       border-bottom: 1px solid var(--border); white-space: nowrap;
-      cursor: pointer; user-select: none;
+      cursor: pointer; user-select: none; z-index: 2;
     }
     thead th:hover { background: #e2e8f0; }
-    tbody td { padding: 10px 12px; border-bottom: 1px solid #f1f5f9; vertical-align: middle; }
+    tbody td { padding: 10px 10px; border-bottom: 1px solid #f1f5f9; vertical-align: middle; }
     tbody tr:last-child td { border-bottom: none; }
 
     /* 四档核心着色 */
@@ -81,6 +99,41 @@
     tr.row-darkred  { background-color: #fca5a5; }
     tr.row-darkred:hover { background-color: #f87171; }
     tr.row-normal:hover { background-color: #f8fafc; }
+
+    /* 高相关冲突置灰样式（覆盖背景，保留警示标签清晰度） */
+    tr.row-corr-dim {
+      background-color: #f1f5f9 !important;
+      color: #94a3b8 !important;
+    }
+    tr.row-corr-dim .idx-name,
+    tr.row-corr-dim .plan-main,
+    tr.row-corr-dim .pct-val,
+    tr.row-corr-dim .tp-normal,
+    tr.row-corr-dim .tp-warn,
+    tr.row-corr-dim .tp-alert,
+    tr.row-corr-dim .mono {
+      color: #94a3b8 !important;
+    }
+    tr.row-corr-dim .badge { opacity: 0.45; }
+    tr.row-selected {
+      box-shadow: inset 4px 0 0 #2563eb;
+    }
+
+    .chk-cell { text-align: center; width: 66px; }
+    .atr-chk {
+      width: 18px; height: 18px; cursor: pointer; accent-color: #2563eb;
+      vertical-align: middle;
+    }
+    .corr-warn-tag {
+      display: inline-block; margin-top: 4px; font-size: 11px; font-weight: 700;
+      padding: 2px 7px; border-radius: 5px; background: #fff7ed;
+      border: 1px solid #fb923c; color: #c2410c; white-space: nowrap;
+    }
+    .corr-overlap-tag {
+      display: inline-block; margin-top: 4px; font-size: 11px; font-weight: 700;
+      padding: 2px 7px; border-radius: 5px; background: #fef2f2;
+      border: 1px solid #f87171; color: #b91c1c; white-space: nowrap;
+    }
 
     .idx-name { font-weight: 600; color: #0f172a; }
     .sub-meta { font-size: 12px; color: #475569; margin-top: 2px; white-space: nowrap; }
@@ -112,7 +165,7 @@
     .toast {
       position: fixed; bottom: 20px; right: 20px; background: #0f172a; color: #fff;
       padding: 8px 14px; border-radius: 8px; font-size: 13px; opacity: 0;
-      transition: opacity .2s; pointer-events: none;
+      transition: opacity .2s; pointer-events: none; z-index: 99;
     }
     .toast.show { opacity: 0.92; }
   </style>
@@ -124,7 +177,11 @@
         <h1>A股40核心行业指数 · 分位与网格执行看板</h1>
         <div class="meta" id="metaInfo"></div>
       </div>
-      <div class="meta">由 GitHub Actions 每日收盘后自动更新</div><a href="./margin_grid.html" style="text-decoration:none;background:#0f172a;color:#fff;padding:7px 14px;border-radius:8px;font-size:13px;font-weight:600;">进入 4.5% 融资网格实操页 →</a>
+      <a class="nav-btn" href="./margin_grid.html" id="goGridBtn">
+        <span>进入网格实操指引页</span>
+        <span class="nav-count" id="navAtrCount">0 只 ATR</span>
+        <span>→</span>
+      </a>
     </header>
 
     <div class="summary-grid" id="summaryCards"></div>
@@ -132,11 +189,13 @@
     <div class="controls">
       <input type="text" id="searchInput" placeholder="搜索指数名 / 指数代码 / 基金代码 / 基金名..." />
       <select id="sectorSelect"><option value="ALL">全部大类</option></select>
+      <button class="btn-clear" onclick="clearSelectedAtr()">清空已选 ATR 网格</button>
       <div class="legend">
         <span><i class="dot" style="background:#22c55e"></i>跌破底部</span>
         <span><i class="dot" style="background:#eab308"></i>跌破10%</span>
         <span><i class="dot" style="background:#fb7185"></i>超过80%</span>
         <span><i class="dot" style="background:#991b1b"></i>触发顶部</span>
+        <span><i class="dot" style="background:#cbd5e1;border:1px solid #94a3b8"></i>与已选强相关(≥0.75)</span>
       </div>
     </div>
 
@@ -144,6 +203,7 @@
       <table>
         <thead>
           <tr>
+            <th class="chk-cell" data-key="_selected">ATR网格</th>
             <th data-key="index_name">指数名称 ⇅</th>
             <th data-key="fund_code">基金代码 ⇅</th>
             <th data-key="fund_name">基金名称 ⇅</th>
@@ -157,13 +217,16 @@
       </table>
     </div>
   </div>
-  <div class="toast" id="toast">已复制基金代码</div>
+  <div class="toast" id="toast">已复制</div>
 
   <script>
-    const PAYLOAD = {"generated_at": "2026-12-11 02:56:54", "latest_trade_date": "2026-12-10", "items": [{"index_code": "931594", "index_name": "中证卫星产业", "sector": "科技TMT", "fund_code": "563230", "fund_name": "富国中证卫星产业ETF", "trade_date": "2026-12-10", "close": 687.05, "bias_pct": -31.17, "pct": 0.6, "bottom_th": 5, "bottom_note": "", "top_th": 90, "top_note": "动量警报", "level": "green", "level_label": "触及底部", "grid_step": 5.5, "grid_tranches": 4, "band_pct": 22.0, "grid_main": "步长 5.5% · 4 份", "grid_sub": "区间 -22.0% ~ +22.0%", "tp_main": "网格每涨 5.5% 卖1份", "tp_sub": "破 +22.0% 停网 · 底仓持至 90% 破MA20", "tp_cls": "tp-normal"}, {"index_code": "931079", "index_name": "中证5G通信主题", "sector": "科技TMT", "fund_code": "515050", "fund_name": "华夏中证5G通信主题ETF", "trade_date": "2026-12-10", "close": 1606.08, "bias_pct": -31.24, "pct": 0.7, "bottom_th": 1, "bottom_note": "需右侧", "top_th": 90, "top_note": "动量警报", "level": "green", "level_label": "触及底部", "grid_step": 6.0, "grid_tranches": 4, "band_pct": 24.0, "grid_main": "步长 6.0% · 4 份", "grid_sub": "区间 -24.0% ~ +24.0%", "tp_main": "网格每涨 6.0% 卖1份", "tp_sub": "破 +24.0% 停网 · 底仓持至 90% 破MA20", "tp_cls": "tp-normal"}, {"index_code": "930606", "index_name": "中证钢铁", "sector": "周期基建", "fund_code": "515210", "fund_name": "国泰中证钢铁ETF", "trade_date": "2026-12-10", "close": 791.25, "bias_pct": -22.9, "pct": 1.2, "bottom_th": 1, "bottom_note": "需右侧", "top_th": 90, "top_note": "", "level": "yellow", "level_label": "低于10%分位", "grid_step": 2.5, "grid_tranches": 8, "band_pct": 20.0, "grid_main": "步长 2.5% · 8 份", "grid_sub": "区间 -20.0% ~ +20.0%", "tp_main": "网格每涨 2.5% 卖1份", "tp_sub": "破 +20.0% 停网 · 底仓持至 90% 分位", "tp_cls": "tp-normal"}, {"index_code": "980032", "index_name": "国证新能源车电池", "sector": "新能源制造", "fund_code": "159755", "fund_name": "广发国证新能源车电池ETF", "trade_date": "2026-12-10", "close": 9908.87, "bias_pct": -32.19, "pct": 1.3, "bottom_th": 1, "bottom_note": "", "top_th": 90, "top_note": "动量警报", "level": "yellow", "level_label": "低于10%分位", "grid_step": 3.5, "grid_tranches": 6, "band_pct": 21.0, "grid_main": "步长 3.5% · 6 份", "grid_sub": "区间 -21.0% ~ +21.0%", "tp_main": "网格每涨 3.5% 卖1份", "tp_sub": "破 +21.0% 停网 · 底仓持至 90% 破MA20", "tp_cls": "tp-normal"}, {"index_code": "930598", "index_name": "中证稀土产业", "sector": "周期基建", "fund_code": "516150", "fund_name": "嘉实中证稀土产业ETF", "trade_date": "2026-12-10", "close": 2066.57, "bias_pct": -25.3, "pct": 2.1, "bottom_th": 1, "bottom_note": "需右侧", "top_th": 90, "top_note": "动量警报", "level": "yellow", "level_label": "低于10%分位", "grid_step": 4.0, "grid_tranches": 5, "band_pct": 20.0, "grid_main": "步长 4.0% · 5 份", "grid_sub": "区间 -20.0% ~ +20.0%", "tp_main": "网格每涨 4.0% 卖1份", "tp_sub": "破 +20.0% 停网 · 底仓持至 90% 破MA20", "tp_cls": "tp-normal"}, {"index_code": "931008", "index_name": "中证全指汽车", "sector": "新能源制造", "fund_code": "004854", "fund_name": "广发中证全指汽车指数A", "trade_date": "2026-12-10", "close": 7278.13, "bias_pct": -26.1, "pct": 2.3, "bottom_th": 1, "bottom_note": "", "top_th": 90, "top_note": "动量警报", "level": "yellow", "level_label": "低于10%分位", "grid_step": 2.5, "grid_tranches": 8, "band_pct": 20.0, "grid_main": "步长 2.5% · 8 份", "grid_sub": "区间 -20.0% ~ +20.0%", "tp_main": "网格每涨 2.5% 卖1份", "tp_sub": "破 +20.0% 停网 · 底仓持至 90% 破MA20", "tp_cls": "tp-normal"}, {"index_code": "000819", "index_name": "中证申万有色金属", "sector": "周期基建", "fund_code": "512400", "fund_name": "南方中证申万有色金属ETF", "trade_date": "2026-12-10", "close": 6734.21, "bias_pct": -26.48, "pct": 2.4, "bottom_th": 1, "bottom_note": "", "top_th": 90, "top_note": "动量警报", "level": "yellow", "level_label": "低于10%分位", "grid_step": 3.5, "grid_tranches": 6, "band_pct": 21.0, "grid_main": "步长 3.5% · 6 份", "grid_sub": "区间 -21.0% ~ +21.0%", "tp_main": "网格每涨 3.5% 卖1份", "tp_sub": "破 +21.0% 停网 · 底仓持至 90% 破MA20", "tp_cls": "tp-normal"}, {"index_code": "931151", "index_name": "中证光伏产业", "sector": "新能源制造", "fund_code": "515790", "fund_name": "华泰柏瑞中证光伏产业ETF", "trade_date": "2026-12-10", "close": 1915.11, "bias_pct": -30.79, "pct": 2.8, "bottom_th": 1, "bottom_note": "需右侧", "top_th": 80, "top_note": "", "level": "yellow", "level_label": "低于10%分位", "grid_step": 3.0, "grid_tranches": 7, "band_pct": 21.0, "grid_main": "步长 3.0% · 7 份", "grid_sub": "区间 -21.0% ~ +21.0%", "tp_main": "网格每涨 3.0% 卖1份", "tp_sub": "破 +21.0% 停网 · 底仓持至 80% 分位", "tp_cls": "tp-normal"}, {"index_code": "931238", "index_name": "中证沪深港黄金产业股票", "sector": "周期基建", "fund_code": "517520", "fund_name": "永赢中证沪深港黄金产业股票ETF", "trade_date": "2026-12-10", "close": 2611.78, "bias_pct": -19.69, "pct": 2.9, "bottom_th": 1, "bottom_note": "", "top_th": 90, "top_note": "", "level": "yellow", "level_label": "低于10%分位", "grid_step": 4.0, "grid_tranches": 5, "band_pct": 20.0, "grid_main": "步长 4.0% · 5 份", "grid_sub": "区间 -20.0% ~ +20.0%", "tp_main": "网格每涨 4.0% 卖1份", "tp_sub": "破 +20.0% 停网 · 底仓持至 90% 分位", "tp_cls": "tp-normal"}, {"index_code": "399967", "index_name": "中证军工", "sector": "新能源制造", "fund_code": "512660", "fund_name": "国泰中证军工ETF", "trade_date": "2026-12-10", "close": 9800.67, "bias_pct": -22.67, "pct": 3.1, "bottom_th": 1, "bottom_note": "", "top_th": 90, "top_note": "", "level": "yellow", "level_label": "低于10%分位", "grid_step": 3.5, "grid_tranches": 6, "band_pct": 21.0, "grid_main": "步长 3.5% · 6 份", "grid_sub": "区间 -21.0% ~ +21.0%", "tp_main": "网格每涨 3.5% 卖1份", "tp_sub": "破 +21.0% 停网 · 底仓持至 90% 分位", "tp_cls": "tp-normal"}, {"index_code": "000813", "index_name": "中证细分化工产业主题", "sector": "周期基建", "fund_code": "159870", "fund_name": "鹏华中证细分化工产业主题ETF", "trade_date": "2026-12-10", "close": 2996.65, "bias_pct": -20.29, "pct": 4.5, "bottom_th": 1, "bottom_note": "", "top_th": 90, "top_note": "动量警报", "level": "yellow", "level_label": "低于10%分位", "grid_step": 2.5, "grid_tranches": 8, "band_pct": 20.0, "grid_main": "步长 2.5% · 8 份", "grid_sub": "区间 -20.0% ~ +20.0%", "tp_main": "网格每涨 2.5% 卖1份", "tp_sub": "破 +20.0% 停网 · 底仓持至 90% 破MA20", "tp_cls": "tp-normal"}, {"index_code": "H30199", "index_name": "中证全指电力公用事业", "sector": "新能源制造", "fund_code": "159611", "fund_name": "广发中证全指电力公用事业ETF", "trade_date": "2026-12-10", "close": 2823.81, "bias_pct": -5.85, "pct": 5.3, "bottom_th": 1, "bottom_note": "", "top_th": 80, "top_note": "", "level": "yellow", "level_label": "低于10%分位", "grid_step": 2.5, "grid_tranches": 8, "band_pct": 20.0, "grid_main": "步长 2.5% · 8 份", "grid_sub": "区间 -20.0% ~ +20.0%", "tp_main": "网格每涨 2.5% 卖1份", "tp_sub": "破 +20.0% 停网 · 底仓持至 80% 分位", "tp_cls": "tp-normal"}, {"index_code": "980030", "index_name": "国证消费电子主题", "sector": "科技TMT", "fund_code": "159732", "fund_name": "华夏国证消费电子主题ETF", "trade_date": "2026-12-10", "close": 6327.59, "bias_pct": -23.35, "pct": 5.7, "bottom_th": 1, "bottom_note": "", "top_th": 90, "top_note": "", "level": "yellow", "level_label": "低于10%分位", "grid_step": 4.5, "grid_tranches": 5, "band_pct": 22.5, "grid_main": "步长 4.5% · 5 份", "grid_sub": "区间 -22.5% ~ +22.5%", "tp_main": "网格每涨 4.5% 卖1份", "tp_sub": "破 +22.5% 停网 · 底仓持至 90% 分位", "tp_cls": "tp-normal"}, {"index_code": "930901", "index_name": "中证动漫游戏", "sector": "科技TMT", "fund_code": "159869", "fund_name": "华夏中证动漫游戏ETF", "trade_date": "2026-12-10", "close": 1343.87, "bias_pct": -25.0, "pct": 5.8, "bottom_th": 1, "bottom_note": "需右侧", "top_th": 90, "top_note": "", "level": "yellow", "level_label": "低于10%分位", "grid_step": 3.5, "grid_tranches": 6, "band_pct": 21.0, "grid_main": "步长 3.5% · 6 份", "grid_sub": "区间 -21.0% ~ +21.0%", "tp_main": "网格每涨 3.5% 卖1份", "tp_sub": "破 +21.0% 停网 · 底仓持至 90% 分位", "tp_cls": "tp-normal"}, {"index_code": "931009", "index_name": "中证全指建筑材料", "sector": "周期基建", "fund_code": "159745", "fund_name": "国泰中证全指建筑材料ETF", "trade_date": "2026-12-10", "close": 4607.73, "bias_pct": -19.41, "pct": 7.0, "bottom_th": 1, "bottom_note": "", "top_th": 90, "top_note": "动量警报", "level": "yellow", "level_label": "低于10%分位", "grid_step": 2.5, "grid_tranches": 8, "band_pct": 20.0, "grid_main": "步长 2.5% · 8 份", "grid_sub": "区间 -20.0% ~ +20.0%", "tp_main": "网格每涨 2.5% 卖1份", "tp_sub": "破 +20.0% 停网 · 底仓持至 90% 破MA20", "tp_cls": "tp-normal"}, {"index_code": "930713", "index_name": "中证人工智能主题", "sector": "科技TMT", "fund_code": "159819", "fund_name": "易方达中证人工智能主题ETF", "trade_date": "2026-12-10", "close": 4762.04, "bias_pct": -17.5, "pct": 8.5, "bottom_th": 1, "bottom_note": "", "top_th": 90, "top_note": "动量警报", "level": "yellow", "level_label": "低于10%分位", "grid_step": 4.5, "grid_tranches": 5, "band_pct": 22.5, "grid_main": "步长 4.5% · 5 份", "grid_sub": "区间 -22.5% ~ +22.5%", "tp_main": "网格每涨 4.5% 卖1份", "tp_sub": "破 +22.5% 停网 · 底仓持至 90% 破MA20", "tp_cls": "tp-normal"}, {"index_code": "399995", "index_name": "中证基建工程", "sector": "周期基建", "fund_code": "516970", "fund_name": "广发中证基建工程ETF", "trade_date": "2026-12-10", "close": 3156.71, "bias_pct": -15.67, "pct": 10.1, "bottom_th": 5, "bottom_note": "", "top_th": 80, "top_note": "", "level": "normal", "level_label": "中性区间", "grid_step": 2.5, "grid_tranches": 8, "band_pct": 20.0, "grid_main": "步长 2.5% · 8 份", "grid_sub": "区间 -20.0% ~ +20.0%", "tp_main": "网格每涨 2.5% 卖1份", "tp_sub": "破 +20.0% 停网 · 底仓持至 80% 分位", "tp_cls": "tp-normal"}, {"index_code": "H30206", "index_name": "中证全指通信设备", "sector": "科技TMT", "fund_code": "515880", "fund_name": "国泰中证全指通信设备ETF", "trade_date": "2026-12-10", "close": 2636.36, "bias_pct": -16.83, "pct": 11.9, "bottom_th": 1, "bottom_note": "", "top_th": 90, "top_note": "", "level": "normal", "level_label": "中性区间", "grid_step": 2.5, "grid_tranches": 8, "band_pct": 20.0, "grid_main": "步长 2.5% · 8 份", "grid_sub": "区间 -20.0% ~ +20.0%", "tp_main": "网格每涨 2.5% 卖1份", "tp_sub": "破 +20.0% 停网 · 底仓持至 90% 分位", "tp_cls": "tp-normal"}, {"index_code": "399975", "index_name": "中证全指证券公司", "sector": "大金融", "fund_code": "512880", "fund_name": "国泰中证全指证券公司ETF", "trade_date": "2026-12-10", "close": 672.55, "bias_pct": -12.06, "pct": 13.6, "bottom_th": 1, "bottom_note": "", "top_th": 90, "top_note": "", "level": "normal", "level_label": "中性区间", "grid_step": 2.5, "grid_tranches": 8, "band_pct": 20.0, "grid_main": "步长 2.5% · 8 份", "grid_sub": "区间 -20.0% ~ +20.0%", "tp_main": "网格每涨 2.5% 卖1份", "tp_sub": "破 +20.0% 停网 · 底仓持至 90% 分位", "tp_cls": "tp-normal"}, {"index_code": "399971", "index_name": "中证传媒", "sector": "科技TMT", "fund_code": "512980", "fund_name": "广发中证传媒ETF", "trade_date": "2026-12-10", "close": 1116.75, "bias_pct": -18.19, "pct": 15.8, "bottom_th": 5, "bottom_note": "", "top_th": 80, "top_note": "", "level": "normal", "level_label": "中性区间", "grid_step": 3.5, "grid_tranches": 6, "band_pct": 21.0, "grid_main": "步长 3.5% · 6 份", "grid_sub": "区间 -21.0% ~ +21.0%", "tp_main": "网格每涨 3.5% 卖1份", "tp_sub": "破 +21.0% 停网 · 底仓持至 80% 分位", "tp_cls": "tp-normal"}, {"index_code": "930651", "index_name": "中证计算机主题", "sector": "科技TMT", "fund_code": "159998", "fund_name": "天弘中证计算机主题ETF", "trade_date": "2026-12-10", "close": 6429.33, "bias_pct": -15.5, "pct": 16.5, "bottom_th": 5, "bottom_note": "", "top_th": 90, "top_note": "", "level": "normal", "level_label": "中性区间", "grid_step": 3.5, "grid_tranches": 6, "band_pct": 21.0, "grid_main": "步长 3.5% · 6 份", "grid_sub": "区间 -21.0% ~ +21.0%", "tp_main": "网格每涨 3.5% 卖1份", "tp_sub": "破 +21.0% 停网 · 底仓持至 90% 分位", "tp_cls": "tp-normal"}, {"index_code": "H30590", "index_name": "中证机器人", "sector": "科技TMT", "fund_code": "562500", "fund_name": "华夏中证机器人ETF", "trade_date": "2026-12-10", "close": 1608.79, "bias_pct": -13.52, "pct": 18.1, "bottom_th": 1, "bottom_note": "", "top_th": 90, "top_note": "动量警报", "level": "normal", "level_label": "中性区间", "grid_step": 5.0, "grid_tranches": 4, "band_pct": 20.0, "grid_main": "步长 5.0% · 4 份", "grid_sub": "区间 -20.0% ~ +20.0%", "tp_main": "网格每涨 5.0% 卖1份", "tp_sub": "破 +20.0% 停网 · 底仓持至 90% 破MA20", "tp_cls": "tp-normal"}, {"index_code": "980017", "index_name": "国证半导体芯片", "sector": "科技TMT", "fund_code": "159995", "fund_name": "华夏国证半导体芯片ETF", "trade_date": "2026-12-10", "close": 13419.72, "bias_pct": -12.55, "pct": 19.4, "bottom_th": 1, "bottom_note": "", "top_th": 90, "top_note": "动量警报", "level": "normal", "level_label": "中性区间", "grid_step": 5.5, "grid_tranches": 4, "band_pct": 22.0, "grid_main": "步长 5.5% · 4 份", "grid_sub": "区间 -22.0% ~ +22.0%", "tp_main": "网格每涨 5.5% 卖1份", "tp_sub": "破 +22.0% 停网 · 底仓持至 90% 破MA20", "tp_cls": "tp-normal"}, {"index_code": "930986", "index_name": "中证金融科技主题", "sector": "大金融", "fund_code": "159851", "fund_name": "华宝中证金融科技主题ETF", "trade_date": "2026-12-10", "close": 2160.09, "bias_pct": -14.81, "pct": 21.1, "bottom_th": 5, "bottom_note": "", "top_th": 80, "top_note": "", "level": "normal", "level_label": "中性区间", "grid_step": 4.5, "grid_tranches": 5, "band_pct": 22.5, "grid_main": "步长 4.5% · 5 份", "grid_sub": "区间 -22.5% ~ +22.5%", "tp_main": "网格每涨 4.5% 卖1份", "tp_sub": "破 +22.5% 停网 · 底仓持至 80% 分位", "tp_cls": "tp-normal"}, {"index_code": "931775", "index_name": "中证全指房地产", "sector": "周期基建", "fund_code": "512200", "fund_name": "南方中证全指房地产ETF", "trade_date": "2026-12-10", "close": 2166.13, "bias_pct": -17.43, "pct": 21.2, "bottom_th": 1, "bottom_note": "需右侧", "top_th": 90, "top_note": "", "level": "normal", "level_label": "中性区间", "grid_step": 2.5, "grid_tranches": 8, "band_pct": 20.0, "grid_main": "步长 2.5% · 8 份", "grid_sub": "区间 -20.0% ~ +20.0%", "tp_main": "网格每涨 2.5% 卖1份", "tp_sub": "破 +20.0% 停网 · 底仓持至 90% 分位", "tp_cls": "tp-normal"}, {"index_code": "930633", "index_name": "中证旅游主题", "sector": "大消费", "fund_code": "159766", "fund_name": "富国中证旅游主题ETF", "trade_date": "2026-12-10", "close": 2259.69, "bias_pct": -13.19, "pct": 21.3, "bottom_th": 1, "bottom_note": "需右侧", "top_th": 80, "top_note": "", "level": "normal", "level_label": "中性区间", "grid_step": 2.5, "grid_tranches": 8, "band_pct": 20.0, "grid_main": "步长 2.5% · 8 份", "grid_sub": "区间 -20.0% ~ +20.0%", "tp_main": "网格每涨 2.5% 卖1份", "tp_sub": "破 +20.0% 停网 · 底仓持至 80% 分位", "tp_cls": "tp-normal"}, {"index_code": "000849", "index_name": "沪深300非银行金融", "sector": "大金融", "fund_code": "512070", "fund_name": "易方达沪深300非银行金融ETF", "trade_date": "2026-12-10", "close": 8841.22, "bias_pct": -9.19, "pct": 23.4, "bottom_th": 5, "bottom_note": "", "top_th": 80, "top_note": "", "level": "normal", "level_label": "中性区间", "grid_step": 2.5, "grid_tranches": 8, "band_pct": 20.0, "grid_main": "步长 2.5% · 8 份", "grid_sub": "区间 -20.0% ~ +20.0%", "tp_main": "网格每涨 2.5% 卖1份", "tp_sub": "破 +20.0% 停网 · 底仓持至 80% 分位", "tp_cls": "tp-normal"}, {"index_code": "930697", "index_name": "中证全指家用电器", "sector": "大消费", "fund_code": "159996", "fund_name": "国泰中证全指家用电器ETF", "trade_date": "2026-12-10", "close": 11247.87, "bias_pct": -5.13, "pct": 25.0, "bottom_th": 5, "bottom_note": "", "top_th": 90, "top_note": "", "level": "normal", "level_label": "中性区间", "grid_step": 2.5, "grid_tranches": 8, "band_pct": 20.0, "grid_main": "步长 2.5% · 8 份", "grid_sub": "区间 -20.0% ~ +20.0%", "tp_main": "网格每涨 2.5% 卖1份", "tp_sub": "破 +20.0% 停网 · 底仓持至 90% 分位", "tp_cls": "tp-normal"}, {"index_code": "H30198", "index_name": "中证油气产业", "sector": "周期基建", "fund_code": "561360", "fund_name": "国泰中证油气产业ETF", "trade_date": "2026-12-10", "close": 2189.3, "bias_pct": -9.7, "pct": 27.8, "bottom_th": 5, "bottom_note": "", "top_th": 90, "top_note": "", "level": "normal", "level_label": "中性区间", "grid_step": 2.5, "grid_tranches": 8, "band_pct": 20.0, "grid_main": "步长 2.5% · 8 份", "grid_sub": "区间 -20.0% ~ +20.0%", "tp_main": "网格每涨 2.5% 卖1份", "tp_sub": "破 +20.0% 停网 · 底仓持至 90% 分位", "tp_cls": "tp-normal"}, {"index_code": "930781", "index_name": "中证影视主题", "sector": "科技TMT", "fund_code": "159855", "fund_name": "银华中证影视主题ETF", "trade_date": "2026-12-10", "close": 1343.36, "bias_pct": -12.12, "pct": 28.3, "bottom_th": 1, "bottom_note": "需右侧", "top_th": 90, "top_note": "", "level": "normal", "level_label": "中性区间", "grid_step": 5.0, "grid_tranches": 4, "band_pct": 20.0, "grid_main": "步长 5.0% · 4 份", "grid_sub": "区间 -20.0% ~ +20.0%", "tp_main": "网格每涨 5.0% 卖1份", "tp_sub": "破 +20.0% 停网 · 底仓持至 90% 分位", "tp_cls": "tp-normal"}, {"index_code": "930641", "index_name": "中证中药", "sector": "医药医疗", "fund_code": "560080", "fund_name": "汇添富中证中药ETF", "trade_date": "2026-12-10", "close": 8623.18, "bias_pct": -3.09, "pct": 32.2, "bottom_th": 5, "bottom_note": "", "top_th": 80, "top_note": "", "level": "normal", "level_label": "中性区间", "grid_step": 2.5, "grid_tranches": 8, "band_pct": 20.0, "grid_main": "步长 2.5% · 8 份", "grid_sub": "区间 -20.0% ~ +20.0%", "tp_main": "网格每涨 2.5% 卖1份", "tp_sub": "破 +20.0% 停网 · 底仓持至 80% 分位", "tp_cls": "tp-normal"}, {"index_code": "H30217", "index_name": "中证全指医疗器械", "sector": "医药医疗", "fund_code": "159883", "fund_name": "永赢中证全指医疗器械ETF", "trade_date": "2026-12-10", "close": 8586.35, "bias_pct": -7.46, "pct": 32.4, "bottom_th": 5, "bottom_note": "", "top_th": 90, "top_note": "", "level": "normal", "level_label": "中性区间", "grid_step": 2.5, "grid_tranches": 8, "band_pct": 20.0, "grid_main": "步长 2.5% · 8 份", "grid_sub": "区间 -20.0% ~ +20.0%", "tp_main": "网格每涨 2.5% 卖1份", "tp_sub": "破 +20.0% 停网 · 底仓持至 90% 分位", "tp_cls": "tp-normal"}, {"index_code": "399998", "index_name": "中证煤炭", "sector": "周期基建", "fund_code": "515220", "fund_name": "国泰中证煤炭ETF", "trade_date": "2026-12-10", "close": 2212.09, "bias_pct": -3.2, "pct": 35.5, "bottom_th": 5, "bottom_note": "需右侧", "top_th": 90, "top_note": "动量警报", "level": "normal", "level_label": "中性区间", "grid_step": 2.5, "grid_tranches": 8, "band_pct": 20.0, "grid_main": "步长 2.5% · 8 份", "grid_sub": "区间 -20.0% ~ +20.0%", "tp_main": "网格每涨 2.5% 卖1份", "tp_sub": "破 +20.0% 停网 · 底仓持至 90% 破MA20", "tp_cls": "tp-normal"}, {"index_code": "931152", "index_name": "中证创新药产业", "sector": "医药医疗", "fund_code": "159992", "fund_name": "银华中证创新药产业ETF", "trade_date": "2026-12-10", "close": 1789.63, "bias_pct": -4.41, "pct": 36.8, "bottom_th": 1, "bottom_note": "", "top_th": 90, "top_note": "动量警报", "level": "normal", "level_label": "中性区间", "grid_step": 2.5, "grid_tranches": 8, "band_pct": 20.0, "grid_main": "步长 2.5% · 8 份", "grid_sub": "区间 -20.0% ~ +20.0%", "tp_main": "网格每涨 2.5% 卖1份", "tp_sub": "破 +20.0% 停网 · 底仓持至 90% 破MA20", "tp_cls": "tp-normal"}, {"index_code": "H30171", "index_name": "中证全指运输", "sector": "周期基建", "fund_code": "159683", "fund_name": "华夏中证全指运输ETF", "trade_date": "2026-12-10", "close": 1524.87, "bias_pct": -2.39, "pct": 40.4, "bottom_th": 5, "bottom_note": "", "top_th": 80, "top_note": "", "level": "normal", "level_label": "中性区间", "grid_step": 2.5, "grid_tranches": 8, "band_pct": 20.0, "grid_main": "步长 2.5% · 8 份", "grid_sub": "区间 -20.0% ~ +20.0%", "tp_main": "网格每涨 2.5% 卖1份", "tp_sub": "破 +20.0% 停网 · 底仓持至 80% 分位", "tp_cls": "tp-normal"}, {"index_code": "930707", "index_name": "中证畜牧养殖", "sector": "大消费", "fund_code": "159865", "fund_name": "国泰中证畜牧养殖ETF", "trade_date": "2026-12-10", "close": 1885.38, "bias_pct": -5.47, "pct": 50.4, "bottom_th": 1, "bottom_note": "需右侧", "top_th": 80, "top_note": "", "level": "normal", "level_label": "中性区间", "grid_step": 2.5, "grid_tranches": 8, "band_pct": 20.0, "grid_main": "步长 2.5% · 8 份", "grid_sub": "区间 -20.0% ~ +20.0%", "tp_main": "网格每涨 2.5% 卖1份", "tp_sub": "破 +20.0% 停网 · 底仓持至 80% 分位", "tp_cls": "tp-normal"}, {"index_code": "000913", "index_name": "沪深300医药卫生", "sector": "医药医疗", "fund_code": "512010", "fund_name": "易方达沪深300医药卫生ETF", "trade_date": "2026-12-10", "close": 8299.68, "bias_pct": 3.06, "pct": 50.8, "bottom_th": 1, "bottom_note": "需右侧", "top_th": 80, "top_note": "", "level": "normal", "level_label": "中性区间", "grid_step": 2.5, "grid_tranches": 8, "band_pct": 20.0, "grid_main": "步长 2.5% · 8 份", "grid_sub": "区间 -20.0% ~ +20.0%", "tp_main": "网格每涨 2.5% 卖1份", "tp_sub": "破 +20.0% 停网 · 底仓持至 80% 分位", "tp_cls": "tp-normal"}, {"index_code": "399989", "index_name": "中证医疗", "sector": "医药医疗", "fund_code": "512170", "fund_name": "华宝中证医疗ETF", "trade_date": "2026-12-10", "close": 6639.93, "bias_pct": -0.28, "pct": 58.3, "bottom_th": 1, "bottom_note": "需右侧", "top_th": 90, "top_note": "动量警报", "level": "normal", "level_label": "中性区间", "grid_step": 2.5, "grid_tranches": 8, "band_pct": 20.0, "grid_main": "步长 2.5% · 8 份", "grid_sub": "区间 -20.0% ~ +20.0%", "tp_main": "网格每涨 2.5% 卖1份", "tp_sub": "破 +20.0% 停网 · 底仓持至 90% 破MA20", "tp_cls": "tp-normal"}, {"index_code": "000932", "index_name": "中证主要消费", "sector": "大消费", "fund_code": "159928", "fund_name": "汇添富中证主要消费ETF", "trade_date": "2026-12-10", "close": 14004.61, "bias_pct": 2.97, "pct": 59.1, "bottom_th": 1, "bottom_note": "", "top_th": 90, "top_note": "动量警报", "level": "normal", "level_label": "中性区间", "grid_step": 2.5, "grid_tranches": 8, "band_pct": 20.0, "grid_main": "步长 2.5% · 8 份", "grid_sub": "区间 -20.0% ~ +20.0%", "tp_main": "网格每涨 2.5% 卖1份", "tp_sub": "破 +20.0% 停网 · 底仓持至 90% 破MA20", "tp_cls": "tp-normal"}, {"index_code": "399986", "index_name": "中证银行", "sector": "大金融", "fund_code": "512800", "fund_name": "华宝中证银行ETF", "trade_date": "2026-12-10", "close": 8028.99, "bias_pct": 8.68, "pct": 79.7, "bottom_th": 5, "bottom_note": "", "top_th": 90, "top_note": "动量警报", "level": "normal", "level_label": "中性区间", "grid_step": 2.5, "grid_tranches": 8, "band_pct": 20.0, "grid_main": "步长 2.5% · 8 份", "grid_sub": "区间 -20.0% ~ +20.0%", "tp_main": "网格每涨 2.5% 卖1份", "tp_sub": "破 +20.0% 停网 · 底仓持至 90% 破MA20", "tp_cls": "tp-normal"}]};
+    const PAYLOAD = {"generated_at": "2026-12-11 03:25:53", "latest_trade_date": "2026-12-10", "items": [{"index_code": "931594", "index_name": "中证卫星产业", "sector": "科技TMT", "fund_code": "563230", "fund_name": "富国中证卫星产业ETF", "etf_close": 0.879, "trade_date": "2026-12-10", "close": 687.05, "bias_pct": -31.17, "pct": 0.6, "bottom_th": 5, "bottom_note": "", "top_th": 90, "top_note": "动量警报", "level": "green", "level_label": "触及底部", "grid_step": 5.5, "grid_tranches": 4, "band_pct": 22.0, "ma20": 674.88, "below_ma20": false, "grid_main": "步长 5.5% · 4 份", "grid_sub": "区间 -22.0% ~ +22.0%", "tp_main": "网格每涨 5.5% 卖1份", "tp_sub": "破 +22.0% 停网 · 底仓持至 90% 破MA20", "tp_cls": "tp-normal", "high_corr": [{"code": "399967", "name": "中证军工", "corr": 0.88}, {"code": "930651", "name": "中证计算机主题", "corr": 0.81}, {"code": "930713", "name": "中证人工智能主题", "corr": 0.78}, {"code": "H30590", "name": "中证机器人", "corr": 0.77}, {"code": "930986", "name": "中证金融科技主题", "corr": 0.75}]}, {"index_code": "931079", "index_name": "中证5G通信主题", "sector": "科技TMT", "fund_code": "515050", "fund_name": "华夏中证5G通信主题ETF", "etf_close": 0.633, "trade_date": "2026-12-10", "close": 1606.08, "bias_pct": -31.24, "pct": 0.7, "bottom_th": 1, "bottom_note": "需右侧", "top_th": 90, "top_note": "动量警报", "level": "green", "level_label": "触及底部", "grid_step": 6.0, "grid_tranches": 4, "band_pct": 24.0, "ma20": 1609.84, "below_ma20": true, "grid_main": "步长 6.0% · 4 份", "grid_sub": "区间 -24.0% ~ +24.0%", "tp_main": "网格每涨 6.0% 卖1份", "tp_sub": "破 +24.0% 停网 · 底仓持至 90% 破MA20", "tp_cls": "tp-normal", "high_corr": [{"code": "980030", "name": "国证消费电子主题", "corr": 0.9}, {"code": "930713", "name": "中证人工智能主题", "corr": 0.88}, {"code": "980017", "name": "国证半导体芯片", "corr": 0.8}, {"code": "930651", "name": "中证计算机主题", "corr": 0.77}, {"code": "H30590", "name": "中证机器人", "corr": 0.76}]}, {"index_code": "930606", "index_name": "中证钢铁", "sector": "周期基建", "fund_code": "515210", "fund_name": "国泰中证钢铁ETF", "etf_close": 1.01, "trade_date": "2026-12-10", "close": 791.25, "bias_pct": -22.9, "pct": 1.2, "bottom_th": 1, "bottom_note": "需右侧", "top_th": 90, "top_note": "", "level": "yellow", "level_label": "低于10%分位", "grid_step": 2.5, "grid_tranches": 8, "band_pct": 20.0, "ma20": 791.57, "below_ma20": true, "grid_main": "步长 2.5% · 8 份", "grid_sub": "区间 -20.0% ~ +20.0%", "tp_main": "网格每涨 2.5% 卖1份", "tp_sub": "破 +20.0% 停网 · 底仓持至 90% 分位", "tp_cls": "tp-normal", "high_corr": []}, {"index_code": "980032", "index_name": "国证新能源车电池", "sector": "新能源制造", "fund_code": "159755", "fund_name": "广发国证新能源车电池ETF", "etf_close": 0.682, "trade_date": "2026-12-10", "close": 9908.87, "bias_pct": -32.19, "pct": 1.3, "bottom_th": 1, "bottom_note": "", "top_th": 90, "top_note": "动量警报", "level": "yellow", "level_label": "低于10%分位", "grid_step": 3.5, "grid_tranches": 6, "band_pct": 21.0, "ma20": 10165.8, "below_ma20": true, "grid_main": "步长 3.5% · 6 份", "grid_sub": "区间 -21.0% ~ +21.0%", "tp_main": "网格每涨 3.5% 卖1份", "tp_sub": "破 +21.0% 停网 · 底仓持至 90% 破MA20", "tp_cls": "tp-normal", "high_corr": [{"code": "000813", "name": "中证细分化工产业主题", "corr": 0.8}, {"code": "H30590", "name": "中证机器人", "corr": 0.79}, {"code": "931151", "name": "中证光伏产业", "corr": 0.77}, {"code": "000819", "name": "中证申万有色金属", "corr": 0.75}]}, {"index_code": "930598", "index_name": "中证稀土产业", "sector": "周期基建", "fund_code": "516150", "fund_name": "嘉实中证稀土产业ETF", "etf_close": 1.358, "trade_date": "2026-12-10", "close": 2066.57, "bias_pct": -25.3, "pct": 2.1, "bottom_th": 1, "bottom_note": "需右侧", "top_th": 90, "top_note": "动量警报", "level": "yellow", "level_label": "低于10%分位", "grid_step": 4.0, "grid_tranches": 5, "band_pct": 20.0, "ma20": 2025.19, "below_ma20": false, "grid_main": "步长 4.0% · 5 份", "grid_sub": "区间 -20.0% ~ +20.0%", "tp_main": "网格每涨 4.0% 卖1份", "tp_sub": "破 +20.0% 停网 · 底仓持至 90% 破MA20", "tp_cls": "tp-normal", "high_corr": [{"code": "000819", "name": "中证申万有色金属", "corr": 0.83}]}, {"index_code": "931008", "index_name": "中证全指汽车", "sector": "新能源制造", "fund_code": "004854", "fund_name": "广发中证全指汽车指数A", "etf_close": null, "trade_date": "2026-12-10", "close": 7278.13, "bias_pct": -26.1, "pct": 2.3, "bottom_th": 1, "bottom_note": "", "top_th": 90, "top_note": "动量警报", "level": "yellow", "level_label": "低于10%分位", "grid_step": 2.5, "grid_tranches": 8, "band_pct": 20.0, "ma20": 7363.38, "below_ma20": true, "grid_main": "步长 2.5% · 8 份", "grid_sub": "区间 -20.0% ~ +20.0%", "tp_main": "网格每涨 2.5% 卖1份", "tp_sub": "破 +20.0% 停网 · 底仓持至 90% 破MA20", "tp_cls": "tp-normal", "high_corr": []}, {"index_code": "000819", "index_name": "中证申万有色金属", "sector": "周期基建", "fund_code": "512400", "fund_name": "南方中证申万有色金属ETF", "etf_close": 1.343, "trade_date": "2026-12-10", "close": 6734.21, "bias_pct": -26.48, "pct": 2.4, "bottom_th": 1, "bottom_note": "", "top_th": 90, "top_note": "动量警报", "level": "yellow", "level_label": "低于10%分位", "grid_step": 3.5, "grid_tranches": 6, "band_pct": 21.0, "ma20": 6530.41, "below_ma20": false, "grid_main": "步长 3.5% · 6 份", "grid_sub": "区间 -21.0% ~ +21.0%", "tp_main": "网格每涨 3.5% 卖1份", "tp_sub": "破 +21.0% 停网 · 底仓持至 90% 破MA20", "tp_cls": "tp-normal", "high_corr": [{"code": "930598", "name": "中证稀土产业", "corr": 0.83}, {"code": "931238", "name": "中证沪深港黄金产业股票", "corr": 0.81}, {"code": "000813", "name": "中证细分化工产业主题", "corr": 0.81}, {"code": "980032", "name": "国证新能源车电池", "corr": 0.75}]}, {"index_code": "931151", "index_name": "中证光伏产业", "sector": "新能源制造", "fund_code": "515790", "fund_name": "华泰柏瑞中证光伏产业ETF", "etf_close": 0.652, "trade_date": "2026-12-10", "close": 1915.11, "bias_pct": -30.79, "pct": 2.8, "bottom_th": 1, "bottom_note": "需右侧", "top_th": 80, "top_note": "", "level": "yellow", "level_label": "低于10%分位", "grid_step": 3.0, "grid_tranches": 7, "band_pct": 21.0, "ma20": 1926.89, "below_ma20": true, "grid_main": "步长 3.0% · 7 份", "grid_sub": "区间 -21.0% ~ +21.0%", "tp_main": "网格每涨 3.0% 卖1份", "tp_sub": "破 +21.0% 停网 · 底仓持至 80% 分位", "tp_cls": "tp-normal", "high_corr": [{"code": "980032", "name": "国证新能源车电池", "corr": 0.77}]}, {"index_code": "931238", "index_name": "中证沪深港黄金产业股票", "sector": "周期基建", "fund_code": "517520", "fund_name": "永赢中证沪深港黄金产业股票ETF", "etf_close": 1.663, "trade_date": "2026-12-10", "close": 2611.78, "bias_pct": -19.69, "pct": 2.9, "bottom_th": 1, "bottom_note": "", "top_th": 90, "top_note": "", "level": "yellow", "level_label": "低于10%分位", "grid_step": 4.0, "grid_tranches": 5, "band_pct": 20.0, "ma20": 2455.11, "below_ma20": false, "grid_main": "步长 4.0% · 5 份", "grid_sub": "区间 -20.0% ~ +20.0%", "tp_main": "网格每涨 4.0% 卖1份", "tp_sub": "破 +20.0% 停网 · 底仓持至 90% 分位", "tp_cls": "tp-normal", "high_corr": [{"code": "000819", "name": "中证申万有色金属", "corr": 0.81}]}, {"index_code": "399967", "index_name": "中证军工", "sector": "新能源制造", "fund_code": "512660", "fund_name": "国泰中证军工ETF", "etf_close": 0.97, "trade_date": "2026-12-10", "close": 9800.67, "bias_pct": -22.67, "pct": 3.1, "bottom_th": 1, "bottom_note": "", "top_th": 90, "top_note": "", "level": "yellow", "level_label": "低于10%分位", "grid_step": 3.5, "grid_tranches": 6, "band_pct": 21.0, "ma20": 9603.3, "below_ma20": false, "grid_main": "步长 3.5% · 6 份", "grid_sub": "区间 -21.0% ~ +21.0%", "tp_main": "网格每涨 3.5% 卖1份", "tp_sub": "破 +21.0% 停网 · 底仓持至 90% 分位", "tp_cls": "tp-normal", "high_corr": [{"code": "931594", "name": "中证卫星产业", "corr": 0.88}, {"code": "H30590", "name": "中证机器人", "corr": 0.77}, {"code": "930651", "name": "中证计算机主题", "corr": 0.76}]}, {"index_code": "000813", "index_name": "中证细分化工产业主题", "sector": "周期基建", "fund_code": "159870", "fund_name": "鹏华中证细分化工产业主题ETF", "etf_close": 0.655, "trade_date": "2026-12-10", "close": 2996.65, "bias_pct": -20.29, "pct": 4.5, "bottom_th": 1, "bottom_note": "", "top_th": 90, "top_note": "动量警报", "level": "yellow", "level_label": "低于10%分位", "grid_step": 2.5, "grid_tranches": 8, "band_pct": 20.0, "ma20": 2959.77, "below_ma20": false, "grid_main": "步长 2.5% · 8 份", "grid_sub": "区间 -20.0% ~ +20.0%", "tp_main": "网格每涨 2.5% 卖1份", "tp_sub": "破 +20.0% 停网 · 底仓持至 90% 破MA20", "tp_cls": "tp-normal", "high_corr": [{"code": "000819", "name": "中证申万有色金属", "corr": 0.81}, {"code": "980032", "name": "国证新能源车电池", "corr": 0.8}, {"code": "H30206", "name": "中证全指通信设备", "corr": 0.78}, {"code": "H30590", "name": "中证机器人", "corr": 0.75}]}, {"index_code": "H30199", "index_name": "中证全指电力公用事业", "sector": "新能源制造", "fund_code": "159611", "fund_name": "广发中证全指电力公用事业ETF", "etf_close": 1.02, "trade_date": "2026-12-10", "close": 2823.81, "bias_pct": -5.85, "pct": 5.3, "bottom_th": 1, "bottom_note": "", "top_th": 80, "top_note": "", "level": "yellow", "level_label": "低于10%分位", "grid_step": 2.5, "grid_tranches": 8, "band_pct": 20.0, "ma20": 2858.73, "below_ma20": true, "grid_main": "步长 2.5% · 8 份", "grid_sub": "区间 -20.0% ~ +20.0%", "tp_main": "网格每涨 2.5% 卖1份", "tp_sub": "破 +20.0% 停网 · 底仓持至 80% 分位", "tp_cls": "tp-normal", "high_corr": []}, {"index_code": "980030", "index_name": "国证消费电子主题", "sector": "科技TMT", "fund_code": "159732", "fund_name": "华夏国证消费电子主题ETF", "etf_close": 0.978, "trade_date": "2026-12-10", "close": 6327.59, "bias_pct": -23.35, "pct": 5.7, "bottom_th": 1, "bottom_note": "", "top_th": 90, "top_note": "", "level": "yellow", "level_label": "低于10%分位", "grid_step": 4.5, "grid_tranches": 5, "band_pct": 22.5, "ma20": 6306.82, "below_ma20": false, "grid_main": "步长 4.5% · 5 份", "grid_sub": "区间 -22.5% ~ +22.5%", "tp_main": "网格每涨 4.5% 卖1份", "tp_sub": "破 +22.5% 停网 · 底仓持至 90% 分位", "tp_cls": "tp-normal", "high_corr": [{"code": "931079", "name": "中证5G通信主题", "corr": 0.9}, {"code": "980017", "name": "国证半导体芯片", "corr": 0.88}, {"code": "930713", "name": "中证人工智能主题", "corr": 0.87}, {"code": "930651", "name": "中证计算机主题", "corr": 0.86}, {"code": "H30590", "name": "中证机器人", "corr": 0.82}]}, {"index_code": "930901", "index_name": "中证动漫游戏", "sector": "科技TMT", "fund_code": "159869", "fund_name": "华夏中证动漫游戏ETF", "etf_close": 0.924, "trade_date": "2026-12-10", "close": 1343.87, "bias_pct": -25.0, "pct": 5.8, "bottom_th": 1, "bottom_note": "需右侧", "top_th": 90, "top_note": "", "level": "yellow", "level_label": "低于10%分位", "grid_step": 3.5, "grid_tranches": 6, "band_pct": 21.0, "ma20": 1343.66, "below_ma20": false, "grid_main": "步长 3.5% · 6 份", "grid_sub": "区间 -21.0% ~ +21.0%", "tp_main": "网格每涨 3.5% 卖1份", "tp_sub": "破 +21.0% 停网 · 底仓持至 90% 分位", "tp_cls": "tp-normal", "high_corr": [{"code": "399971", "name": "中证传媒", "corr": 0.93}, {"code": "930781", "name": "中证影视主题", "corr": 0.89}, {"code": "930651", "name": "中证计算机主题", "corr": 0.78}, {"code": "930986", "name": "中证金融科技主题", "corr": 0.77}]}, {"index_code": "931009", "index_name": "中证全指建筑材料", "sector": "周期基建", "fund_code": "159745", "fund_name": "国泰中证全指建筑材料ETF", "etf_close": 0.485, "trade_date": "2026-12-10", "close": 4607.73, "bias_pct": -19.41, "pct": 7.0, "bottom_th": 1, "bottom_note": "", "top_th": 90, "top_note": "动量警报", "level": "yellow", "level_label": "低于10%分位", "grid_step": 2.5, "grid_tranches": 8, "band_pct": 20.0, "ma20": 4520.48, "below_ma20": false, "grid_main": "步长 2.5% · 8 份", "grid_sub": "区间 -20.0% ~ +20.0%", "tp_main": "网格每涨 2.5% 卖1份", "tp_sub": "破 +20.0% 停网 · 底仓持至 90% 破MA20", "tp_cls": "tp-normal", "high_corr": [{"code": "931775", "name": "中证全指房地产", "corr": 0.81}]}, {"index_code": "930713", "index_name": "中证人工智能主题", "sector": "科技TMT", "fund_code": "159819", "fund_name": "易方达中证人工智能主题ETF", "etf_close": 1.389, "trade_date": "2026-12-10", "close": 4762.04, "bias_pct": -17.5, "pct": 8.5, "bottom_th": 1, "bottom_note": "", "top_th": 90, "top_note": "动量警报", "level": "yellow", "level_label": "低于10%分位", "grid_step": 4.5, "grid_tranches": 5, "band_pct": 22.5, "ma20": 4619.08, "below_ma20": false, "grid_main": "步长 4.5% · 5 份", "grid_sub": "区间 -22.5% ~ +22.5%", "tp_main": "网格每涨 4.5% 卖1份", "tp_sub": "破 +22.5% 停网 · 底仓持至 90% 破MA20", "tp_cls": "tp-normal", "high_corr": [{"code": "930651", "name": "中证计算机主题", "corr": 0.94}, {"code": "931079", "name": "中证5G通信主题", "corr": 0.88}, {"code": "980017", "name": "国证半导体芯片", "corr": 0.87}, {"code": "980030", "name": "国证消费电子主题", "corr": 0.87}, {"code": "H30590", "name": "中证机器人", "corr": 0.85}, {"code": "930986", "name": "中证金融科技主题", "corr": 0.83}, {"code": "931594", "name": "中证卫星产业", "corr": 0.78}, {"code": "399971", "name": "中证传媒", "corr": 0.76}]}, {"index_code": "399995", "index_name": "中证基建工程", "sector": "周期基建", "fund_code": "516970", "fund_name": "广发中证基建工程ETF", "etf_close": 0.98, "trade_date": "2026-12-10", "close": 3156.71, "bias_pct": -15.67, "pct": 10.1, "bottom_th": 5, "bottom_note": "", "top_th": 80, "top_note": "", "level": "normal", "level_label": "中性区间", "grid_step": 2.5, "grid_tranches": 8, "band_pct": 20.0, "ma20": 3115.71, "below_ma20": false, "grid_main": "步长 2.5% · 8 份", "grid_sub": "区间 -20.0% ~ +20.0%", "tp_main": "网格每涨 2.5% 卖1份", "tp_sub": "破 +20.0% 停网 · 底仓持至 80% 分位", "tp_cls": "tp-normal", "high_corr": [{"code": "H30171", "name": "中证全指运输", "corr": 0.82}]}, {"index_code": "H30206", "index_name": "中证全指通信设备", "sector": "科技TMT", "fund_code": "515880", "fund_name": "国泰中证全指通信设备ETF", "etf_close": 0.409, "trade_date": "2026-12-10", "close": 2636.36, "bias_pct": -16.83, "pct": 11.9, "bottom_th": 1, "bottom_note": "", "top_th": 90, "top_note": "", "level": "normal", "level_label": "中性区间", "grid_step": 2.5, "grid_tranches": 8, "band_pct": 20.0, "ma20": 2547.06, "below_ma20": false, "grid_main": "步长 2.5% · 8 份", "grid_sub": "区间 -20.0% ~ +20.0%", "tp_main": "网格每涨 2.5% 卖1份", "tp_sub": "破 +20.0% 停网 · 底仓持至 90% 分位", "tp_cls": "tp-normal", "high_corr": [{"code": "H30171", "name": "中证全指运输", "corr": 0.79}, {"code": "000813", "name": "中证细分化工产业主题", "corr": 0.78}, {"code": "930651", "name": "中证计算机主题", "corr": 0.76}]}, {"index_code": "399975", "index_name": "中证全指证券公司", "sector": "大金融", "fund_code": "512880", "fund_name": "国泰中证全指证券公司ETF", "etf_close": 0.973, "trade_date": "2026-12-10", "close": 672.55, "bias_pct": -12.06, "pct": 13.6, "bottom_th": 1, "bottom_note": "", "top_th": 90, "top_note": "", "level": "normal", "level_label": "中性区间", "grid_step": 2.5, "grid_tranches": 8, "band_pct": 20.0, "ma20": 675.97, "below_ma20": true, "grid_main": "步长 2.5% · 8 份", "grid_sub": "区间 -20.0% ~ +20.0%", "tp_main": "网格每涨 2.5% 卖1份", "tp_sub": "破 +20.0% 停网 · 底仓持至 90% 分位", "tp_cls": "tp-normal", "high_corr": [{"code": "000849", "name": "沪深300非银行金融", "corr": 0.93}, {"code": "930986", "name": "中证金融科技主题", "corr": 0.75}]}, {"index_code": "399971", "index_name": "中证传媒", "sector": "科技TMT", "fund_code": "512980", "fund_name": "广发中证传媒ETF", "etf_close": 0.76, "trade_date": "2026-12-10", "close": 1116.75, "bias_pct": -18.19, "pct": 15.8, "bottom_th": 5, "bottom_note": "", "top_th": 80, "top_note": "", "level": "normal", "level_label": "中性区间", "grid_step": 3.5, "grid_tranches": 6, "band_pct": 21.0, "ma20": 1103.24, "below_ma20": false, "grid_main": "步长 3.5% · 6 份", "grid_sub": "区间 -21.0% ~ +21.0%", "tp_main": "网格每涨 3.5% 卖1份", "tp_sub": "破 +21.0% 停网 · 底仓持至 80% 分位", "tp_cls": "tp-normal", "high_corr": [{"code": "930901", "name": "中证动漫游戏", "corr": 0.93}, {"code": "930781", "name": "中证影视主题", "corr": 0.92}, {"code": "930651", "name": "中证计算机主题", "corr": 0.82}, {"code": "930986", "name": "中证金融科技主题", "corr": 0.81}, {"code": "930713", "name": "中证人工智能主题", "corr": 0.76}]}, {"index_code": "930651", "index_name": "中证计算机主题", "sector": "科技TMT", "fund_code": "159998", "fund_name": "天弘中证计算机主题ETF", "etf_close": 0.849, "trade_date": "2026-12-10", "close": 6429.33, "bias_pct": -15.5, "pct": 16.5, "bottom_th": 5, "bottom_note": "", "top_th": 90, "top_note": "", "level": "normal", "level_label": "中性区间", "grid_step": 3.5, "grid_tranches": 6, "band_pct": 21.0, "ma20": 6122.02, "below_ma20": false, "grid_main": "步长 3.5% · 6 份", "grid_sub": "区间 -21.0% ~ +21.0%", "tp_main": "网格每涨 3.5% 卖1份", "tp_sub": "破 +21.0% 停网 · 底仓持至 90% 分位", "tp_cls": "tp-normal", "high_corr": [{"code": "930713", "name": "中证人工智能主题", "corr": 0.94}, {"code": "930986", "name": "中证金融科技主题", "corr": 0.92}, {"code": "H30590", "name": "中证机器人", "corr": 0.86}, {"code": "980030", "name": "国证消费电子主题", "corr": 0.86}, {"code": "980017", "name": "国证半导体芯片", "corr": 0.84}, {"code": "399971", "name": "中证传媒", "corr": 0.82}, {"code": "931594", "name": "中证卫星产业", "corr": 0.81}, {"code": "930901", "name": "中证动漫游戏", "corr": 0.78}, {"code": "931079", "name": "中证5G通信主题", "corr": 0.77}, {"code": "H30206", "name": "中证全指通信设备", "corr": 0.76}, {"code": "399967", "name": "中证军工", "corr": 0.76}, {"code": "930781", "name": "中证影视主题", "corr": 0.75}]}, {"index_code": "H30590", "index_name": "中证机器人", "sector": "科技TMT", "fund_code": "562500", "fund_name": "华夏中证机器人ETF", "etf_close": 0.86, "trade_date": "2026-12-10", "close": 1608.79, "bias_pct": -13.52, "pct": 18.1, "bottom_th": 1, "bottom_note": "", "top_th": 90, "top_note": "动量警报", "level": "normal", "level_label": "中性区间", "grid_step": 5.0, "grid_tranches": 4, "band_pct": 20.0, "ma20": 1549.21, "below_ma20": false, "grid_main": "步长 5.0% · 4 份", "grid_sub": "区间 -20.0% ~ +20.0%", "tp_main": "网格每涨 5.0% 卖1份", "tp_sub": "破 +20.0% 停网 · 底仓持至 90% 破MA20", "tp_cls": "tp-normal", "high_corr": [{"code": "930651", "name": "中证计算机主题", "corr": 0.86}, {"code": "930713", "name": "中证人工智能主题", "corr": 0.85}, {"code": "980030", "name": "国证消费电子主题", "corr": 0.82}, {"code": "930986", "name": "中证金融科技主题", "corr": 0.79}, {"code": "980032", "name": "国证新能源车电池", "corr": 0.79}, {"code": "980017", "name": "国证半导体芯片", "corr": 0.78}, {"code": "931594", "name": "中证卫星产业", "corr": 0.77}, {"code": "399967", "name": "中证军工", "corr": 0.77}, {"code": "931079", "name": "中证5G通信主题", "corr": 0.76}, {"code": "000813", "name": "中证细分化工产业主题", "corr": 0.75}]}, {"index_code": "980017", "index_name": "国证半导体芯片", "sector": "科技TMT", "fund_code": "159995", "fund_name": "华夏国证半导体芯片ETF", "etf_close": 0.911, "trade_date": "2026-12-10", "close": 13419.72, "bias_pct": -12.55, "pct": 19.4, "bottom_th": 1, "bottom_note": "", "top_th": 90, "top_note": "动量警报", "level": "normal", "level_label": "中性区间", "grid_step": 5.5, "grid_tranches": 4, "band_pct": 22.0, "ma20": 12701.99, "below_ma20": false, "grid_main": "步长 5.5% · 4 份", "grid_sub": "区间 -22.0% ~ +22.0%", "tp_main": "网格每涨 5.5% 卖1份", "tp_sub": "破 +22.0% 停网 · 底仓持至 90% 破MA20", "tp_cls": "tp-normal", "high_corr": [{"code": "980030", "name": "国证消费电子主题", "corr": 0.88}, {"code": "930713", "name": "中证人工智能主题", "corr": 0.87}, {"code": "930651", "name": "中证计算机主题", "corr": 0.84}, {"code": "931079", "name": "中证5G通信主题", "corr": 0.8}, {"code": "H30590", "name": "中证机器人", "corr": 0.78}]}, {"index_code": "930986", "index_name": "中证金融科技主题", "sector": "大金融", "fund_code": "159851", "fund_name": "华宝中证金融科技主题ETF", "etf_close": 0.589, "trade_date": "2026-12-10", "close": 2160.09, "bias_pct": -14.81, "pct": 21.1, "bottom_th": 5, "bottom_note": "", "top_th": 80, "top_note": "", "level": "normal", "level_label": "中性区间", "grid_step": 4.5, "grid_tranches": 5, "band_pct": 22.5, "ma20": 1996.65, "below_ma20": false, "grid_main": "步长 4.5% · 5 份", "grid_sub": "区间 -22.5% ~ +22.5%", "tp_main": "网格每涨 4.5% 卖1份", "tp_sub": "破 +22.5% 停网 · 底仓持至 80% 分位", "tp_cls": "tp-normal", "high_corr": [{"code": "930651", "name": "中证计算机主题", "corr": 0.92}, {"code": "930713", "name": "中证人工智能主题", "corr": 0.83}, {"code": "399971", "name": "中证传媒", "corr": 0.81}, {"code": "H30590", "name": "中证机器人", "corr": 0.79}, {"code": "930901", "name": "中证动漫游戏", "corr": 0.77}, {"code": "399975", "name": "中证全指证券公司", "corr": 0.75}, {"code": "930781", "name": "中证影视主题", "corr": 0.75}, {"code": "931594", "name": "中证卫星产业", "corr": 0.75}]}, {"index_code": "931775", "index_name": "中证全指房地产", "sector": "周期基建", "fund_code": "512200", "fund_name": "南方中证全指房地产ETF", "etf_close": 1.089, "trade_date": "2026-12-10", "close": 2166.13, "bias_pct": -17.43, "pct": 21.2, "bottom_th": 1, "bottom_note": "需右侧", "top_th": 90, "top_note": "", "level": "normal", "level_label": "中性区间", "grid_step": 2.5, "grid_tranches": 8, "band_pct": 20.0, "ma20": 2093.34, "below_ma20": false, "grid_main": "步长 2.5% · 8 份", "grid_sub": "区间 -20.0% ~ +20.0%", "tp_main": "网格每涨 2.5% 卖1份", "tp_sub": "破 +20.0% 停网 · 底仓持至 90% 分位", "tp_cls": "tp-normal", "high_corr": [{"code": "931009", "name": "中证全指建筑材料", "corr": 0.81}]}, {"index_code": "930633", "index_name": "中证旅游主题", "sector": "大消费", "fund_code": "159766", "fund_name": "富国中证旅游主题ETF", "etf_close": 0.557, "trade_date": "2026-12-10", "close": 2259.69, "bias_pct": -13.19, "pct": 21.3, "bottom_th": 1, "bottom_note": "需右侧", "top_th": 80, "top_note": "", "level": "normal", "level_label": "中性区间", "grid_step": 2.5, "grid_tranches": 8, "band_pct": 20.0, "ma20": 2148.55, "below_ma20": false, "grid_main": "步长 2.5% · 8 份", "grid_sub": "区间 -20.0% ~ +20.0%", "tp_main": "网格每涨 2.5% 卖1份", "tp_sub": "破 +20.0% 停网 · 底仓持至 80% 分位", "tp_cls": "tp-normal", "high_corr": [{"code": "H30171", "name": "中证全指运输", "corr": 0.77}]}, {"index_code": "000849", "index_name": "沪深300非银行金融", "sector": "大金融", "fund_code": "512070", "fund_name": "易方达沪深300非银行金融ETF", "etf_close": 0.753, "trade_date": "2026-12-10", "close": 8841.22, "bias_pct": -9.19, "pct": 23.4, "bottom_th": 5, "bottom_note": "", "top_th": 80, "top_note": "", "level": "normal", "level_label": "中性区间", "grid_step": 2.5, "grid_tranches": 8, "band_pct": 20.0, "ma20": 8865.28, "below_ma20": true, "grid_main": "步长 2.5% · 8 份", "grid_sub": "区间 -20.0% ~ +20.0%", "tp_main": "网格每涨 2.5% 卖1份", "tp_sub": "破 +20.0% 停网 · 底仓持至 80% 分位", "tp_cls": "tp-normal", "high_corr": [{"code": "399975", "name": "中证全指证券公司", "corr": 0.93}]}, {"index_code": "930697", "index_name": "中证全指家用电器", "sector": "大消费", "fund_code": "159996", "fund_name": "国泰中证全指家用电器ETF", "etf_close": 1.421, "trade_date": "2026-12-10", "close": 11247.87, "bias_pct": -5.13, "pct": 25.0, "bottom_th": 5, "bottom_note": "", "top_th": 90, "top_note": "", "level": "normal", "level_label": "中性区间", "grid_step": 2.5, "grid_tranches": 8, "band_pct": 20.0, "ma20": 11003.75, "below_ma20": false, "grid_main": "步长 2.5% · 8 份", "grid_sub": "区间 -20.0% ~ +20.0%", "tp_main": "网格每涨 2.5% 卖1份", "tp_sub": "破 +20.0% 停网 · 底仓持至 90% 分位", "tp_cls": "tp-normal", "high_corr": []}, {"index_code": "H30198", "index_name": "中证油气产业", "sector": "周期基建", "fund_code": "561360", "fund_name": "国泰中证油气产业ETF", "etf_close": 1.309, "trade_date": "2026-12-10", "close": 2189.3, "bias_pct": -9.7, "pct": 27.8, "bottom_th": 5, "bottom_note": "", "top_th": 90, "top_note": "", "level": "normal", "level_label": "中性区间", "grid_step": 2.5, "grid_tranches": 8, "band_pct": 20.0, "ma20": 2182.97, "below_ma20": false, "grid_main": "步长 2.5% · 8 份", "grid_sub": "区间 -20.0% ~ +20.0%", "tp_main": "网格每涨 2.5% 卖1份", "tp_sub": "破 +20.0% 停网 · 底仓持至 90% 分位", "tp_cls": "tp-normal", "high_corr": []}, {"index_code": "930781", "index_name": "中证影视主题", "sector": "科技TMT", "fund_code": "159855", "fund_name": "银华中证影视主题ETF", "etf_close": 0.765, "trade_date": "2026-12-10", "close": 1343.36, "bias_pct": -12.12, "pct": 28.3, "bottom_th": 1, "bottom_note": "需右侧", "top_th": 90, "top_note": "", "level": "normal", "level_label": "中性区间", "grid_step": 5.0, "grid_tranches": 4, "band_pct": 20.0, "ma20": 1390.43, "below_ma20": true, "grid_main": "步长 5.0% · 4 份", "grid_sub": "区间 -20.0% ~ +20.0%", "tp_main": "网格每涨 5.0% 卖1份", "tp_sub": "破 +20.0% 停网 · 底仓持至 90% 分位", "tp_cls": "tp-normal", "high_corr": [{"code": "399971", "name": "中证传媒", "corr": 0.92}, {"code": "930901", "name": "中证动漫游戏", "corr": 0.89}, {"code": "930986", "name": "中证金融科技主题", "corr": 0.75}, {"code": "930651", "name": "中证计算机主题", "corr": 0.75}]}, {"index_code": "930641", "index_name": "中证中药", "sector": "医药医疗", "fund_code": "560080", "fund_name": "汇添富中证中药ETF", "etf_close": 0.978, "trade_date": "2026-12-10", "close": 8623.18, "bias_pct": -3.09, "pct": 32.2, "bottom_th": 5, "bottom_note": "", "top_th": 80, "top_note": "", "level": "normal", "level_label": "中性区间", "grid_step": 2.5, "grid_tranches": 8, "band_pct": 20.0, "ma20": 8403.33, "below_ma20": false, "grid_main": "步长 2.5% · 8 份", "grid_sub": "区间 -20.0% ~ +20.0%", "tp_main": "网格每涨 2.5% 卖1份", "tp_sub": "破 +20.0% 停网 · 底仓持至 80% 分位", "tp_cls": "tp-normal", "high_corr": [{"code": "000913", "name": "沪深300医药卫生", "corr": 0.86}, {"code": "H30217", "name": "中证全指医疗器械", "corr": 0.78}]}, {"index_code": "H30217", "index_name": "中证全指医疗器械", "sector": "医药医疗", "fund_code": "159883", "fund_name": "永赢中证全指医疗器械ETF", "etf_close": 0.432, "trade_date": "2026-12-10", "close": 8586.35, "bias_pct": -7.46, "pct": 32.4, "bottom_th": 5, "bottom_note": "", "top_th": 90, "top_note": "", "level": "normal", "level_label": "中性区间", "grid_step": 2.5, "grid_tranches": 8, "band_pct": 20.0, "ma20": 8424.85, "below_ma20": false, "grid_main": "步长 2.5% · 8 份", "grid_sub": "区间 -20.0% ~ +20.0%", "tp_main": "网格每涨 2.5% 卖1份", "tp_sub": "破 +20.0% 停网 · 底仓持至 90% 分位", "tp_cls": "tp-normal", "high_corr": [{"code": "399989", "name": "中证医疗", "corr": 0.93}, {"code": "000913", "name": "沪深300医药卫生", "corr": 0.8}, {"code": "931152", "name": "中证创新药产业", "corr": 0.8}, {"code": "930641", "name": "中证中药", "corr": 0.78}]}, {"index_code": "399998", "index_name": "中证煤炭", "sector": "周期基建", "fund_code": "515220", "fund_name": "国泰中证煤炭ETF", "etf_close": 1.174, "trade_date": "2026-12-10", "close": 2212.09, "bias_pct": -3.2, "pct": 35.5, "bottom_th": 5, "bottom_note": "需右侧", "top_th": 90, "top_note": "动量警报", "level": "normal", "level_label": "中性区间", "grid_step": 2.5, "grid_tranches": 8, "band_pct": 20.0, "ma20": 2183.67, "below_ma20": false, "grid_main": "步长 2.5% · 8 份", "grid_sub": "区间 -20.0% ~ +20.0%", "tp_main": "网格每涨 2.5% 卖1份", "tp_sub": "破 +20.0% 停网 · 底仓持至 90% 破MA20", "tp_cls": "tp-normal", "high_corr": []}, {"index_code": "931152", "index_name": "中证创新药产业", "sector": "医药医疗", "fund_code": "159992", "fund_name": "银华中证创新药产业ETF", "etf_close": 0.798, "trade_date": "2026-12-10", "close": 1789.63, "bias_pct": -4.41, "pct": 36.8, "bottom_th": 1, "bottom_note": "", "top_th": 90, "top_note": "动量警报", "level": "normal", "level_label": "中性区间", "grid_step": 2.5, "grid_tranches": 8, "band_pct": 20.0, "ma20": 1763.3, "below_ma20": false, "grid_main": "步长 2.5% · 8 份", "grid_sub": "区间 -20.0% ~ +20.0%", "tp_main": "网格每涨 2.5% 卖1份", "tp_sub": "破 +20.0% 停网 · 底仓持至 90% 破MA20", "tp_cls": "tp-normal", "high_corr": [{"code": "000913", "name": "沪深300医药卫生", "corr": 0.95}, {"code": "399989", "name": "中证医疗", "corr": 0.87}, {"code": "H30217", "name": "中证全指医疗器械", "corr": 0.8}]}, {"index_code": "H30171", "index_name": "中证全指运输", "sector": "周期基建", "fund_code": "159683", "fund_name": "华夏中证全指运输ETF", "etf_close": 0.949, "trade_date": "2026-12-10", "close": 1524.87, "bias_pct": -2.39, "pct": 40.4, "bottom_th": 5, "bottom_note": "", "top_th": 80, "top_note": "", "level": "normal", "level_label": "中性区间", "grid_step": 2.5, "grid_tranches": 8, "band_pct": 20.0, "ma20": 1515.2, "below_ma20": false, "grid_main": "步长 2.5% · 8 份", "grid_sub": "区间 -20.0% ~ +20.0%", "tp_main": "网格每涨 2.5% 卖1份", "tp_sub": "破 +20.0% 停网 · 底仓持至 80% 分位", "tp_cls": "tp-normal", "high_corr": [{"code": "399995", "name": "中证基建工程", "corr": 0.82}, {"code": "H30206", "name": "中证全指通信设备", "corr": 0.79}, {"code": "930633", "name": "中证旅游主题", "corr": 0.77}]}, {"index_code": "930707", "index_name": "中证畜牧养殖", "sector": "大消费", "fund_code": "159865", "fund_name": "国泰中证畜牧养殖ETF", "etf_close": 0.544, "trade_date": "2026-12-10", "close": 1885.38, "bias_pct": -5.47, "pct": 50.4, "bottom_th": 1, "bottom_note": "需右侧", "top_th": 80, "top_note": "", "level": "normal", "level_label": "中性区间", "grid_step": 2.5, "grid_tranches": 8, "band_pct": 20.0, "ma20": 1849.29, "below_ma20": false, "grid_main": "步长 2.5% · 8 份", "grid_sub": "区间 -20.0% ~ +20.0%", "tp_main": "网格每涨 2.5% 卖1份", "tp_sub": "破 +20.0% 停网 · 底仓持至 80% 分位", "tp_cls": "tp-normal", "high_corr": []}, {"index_code": "000913", "index_name": "沪深300医药卫生", "sector": "医药医疗", "fund_code": "512010", "fund_name": "易方达沪深300医药卫生ETF", "etf_close": 0.388, "trade_date": "2026-12-10", "close": 8299.68, "bias_pct": 3.06, "pct": 50.8, "bottom_th": 1, "bottom_note": "需右侧", "top_th": 80, "top_note": "", "level": "normal", "level_label": "中性区间", "grid_step": 2.5, "grid_tranches": 8, "band_pct": 20.0, "ma20": 8189.02, "below_ma20": false, "grid_main": "步长 2.5% · 8 份", "grid_sub": "区间 -20.0% ~ +20.0%", "tp_main": "网格每涨 2.5% 卖1份", "tp_sub": "破 +20.0% 停网 · 底仓持至 80% 分位", "tp_cls": "tp-normal", "high_corr": [{"code": "931152", "name": "中证创新药产业", "corr": 0.95}, {"code": "399989", "name": "中证医疗", "corr": 0.88}, {"code": "930641", "name": "中证中药", "corr": 0.86}, {"code": "H30217", "name": "中证全指医疗器械", "corr": 0.8}, {"code": "000932", "name": "中证主要消费", "corr": 0.76}]}, {"index_code": "399989", "index_name": "中证医疗", "sector": "医药医疗", "fund_code": "512170", "fund_name": "华宝中证医疗ETF", "etf_close": 0.338, "trade_date": "2026-12-10", "close": 6639.93, "bias_pct": -0.28, "pct": 58.3, "bottom_th": 1, "bottom_note": "需右侧", "top_th": 90, "top_note": "动量警报", "level": "normal", "level_label": "中性区间", "grid_step": 2.5, "grid_tranches": 8, "band_pct": 20.0, "ma20": 6540.46, "below_ma20": false, "grid_main": "步长 2.5% · 8 份", "grid_sub": "区间 -20.0% ~ +20.0%", "tp_main": "网格每涨 2.5% 卖1份", "tp_sub": "破 +20.0% 停网 · 底仓持至 90% 破MA20", "tp_cls": "tp-normal", "high_corr": [{"code": "H30217", "name": "中证全指医疗器械", "corr": 0.93}, {"code": "000913", "name": "沪深300医药卫生", "corr": 0.88}, {"code": "931152", "name": "中证创新药产业", "corr": 0.87}]}, {"index_code": "000932", "index_name": "中证主要消费", "sector": "大消费", "fund_code": "159928", "fund_name": "汇添富中证主要消费ETF", "etf_close": 0.749, "trade_date": "2026-12-10", "close": 14004.61, "bias_pct": 2.97, "pct": 59.1, "bottom_th": 1, "bottom_note": "", "top_th": 90, "top_note": "动量警报", "level": "normal", "level_label": "中性区间", "grid_step": 2.5, "grid_tranches": 8, "band_pct": 20.0, "ma20": 13309.31, "below_ma20": false, "grid_main": "步长 2.5% · 8 份", "grid_sub": "区间 -20.0% ~ +20.0%", "tp_main": "网格每涨 2.5% 卖1份", "tp_sub": "破 +20.0% 停网 · 底仓持至 90% 破MA20", "tp_cls": "tp-normal", "high_corr": [{"code": "000913", "name": "沪深300医药卫生", "corr": 0.76}]}, {"index_code": "399986", "index_name": "中证银行", "sector": "大金融", "fund_code": "512800", "fund_name": "华宝中证银行ETF", "etf_close": 0.901, "trade_date": "2026-12-10", "close": 8028.99, "bias_pct": 8.68, "pct": 79.7, "bottom_th": 5, "bottom_note": "", "top_th": 90, "top_note": "动量警报", "level": "normal", "level_label": "中性区间", "grid_step": 2.5, "grid_tranches": 8, "band_pct": 20.0, "ma20": 8111.23, "below_ma20": true, "grid_main": "步长 2.5% · 8 份", "grid_sub": "区间 -20.0% ~ +20.0%", "tp_main": "网格每涨 2.5% 卖1份", "tp_sub": "破 +20.0% 停网 · 底仓持至 90% 破MA20", "tp_cls": "tp-normal", "high_corr": []}]};
+    const ATR_STORAGE_KEY = "selected_atr_grids_v1";
+
     let currentFilter = "ALL";
     let sortKey = "pct";
     let sortAsc = true;
+    let selectedAtr = new Set(loadSelectedAtr());
 
     const metaEl = document.getElementById("metaInfo");
     metaEl.textContent = `最新交易日：${PAYLOAD.latest_trade_date} ｜ 页面构建时间：${PAYLOAD.generated_at}（北京时间）｜ 共 ${PAYLOAD.items.length} 只指数`;
@@ -176,11 +239,72 @@
       sectorSel.appendChild(opt);
     });
 
+    function loadSelectedAtr() {
+      try {
+        const arr = JSON.parse(localStorage.getItem(ATR_STORAGE_KEY) || "[]");
+        const validSet = new Set(PAYLOAD.items.map(x => x.index_code));
+        return Array.isArray(arr) ? arr.filter(c => validSet.has(c)) : [];
+      } catch {
+        return [];
+      }
+    }
+
+    function saveSelectedAtr() {
+      localStorage.setItem(ATR_STORAGE_KEY, JSON.stringify([...selectedAtr]));
+      document.getElementById("navAtrCount").textContent = `${selectedAtr.size} 只 ATR`;
+    }
+
+    function getConflicts(item) {
+      const peers = item.high_corr || [];
+      return peers.filter(p => selectedAtr.has(p.code));
+    }
+
+    function toggleAtr(code, checkboxEl) {
+      const item = PAYLOAD.items.find(x => x.index_code === code);
+      if (!item) return;
+
+      if (checkboxEl.checked) {
+        const conflicts = getConflicts(item);
+        if (conflicts.length > 0) {
+          const detail = conflicts.map(c => `• ${c.name}（周度相关性 ${c.corr.toFixed(2)}）`).join("\n");
+          const msg =
+            `【高相关性风险警告】\n\n` +
+            `「${item.index_name}」与你已选的以下 ATR 网格标的强相关（≥ 0.75）：\n` +
+            `${detail}\n\n` +
+            `同时开启网格会叠加同源风险，下跌时易同步抽干现金。\n` +
+            `确定仍要强行加入第二页吗？`;
+          if (!window.confirm(msg)) {
+            checkboxEl.checked = false;
+            return;
+          }
+        }
+        selectedAtr.add(code);
+        showToast(`已将「${item.index_name}」同步至第二页 ATR 实操指引`);
+      } else {
+        selectedAtr.delete(code);
+        showToast(`已从 ATR 网格移除「${item.index_name}」`);
+      }
+      saveSelectedAtr();
+      renderSummary();
+      renderTable();
+    }
+
+    function clearSelectedAtr() {
+      if (selectedAtr.size === 0) return;
+      if (!window.confirm(`确定清空已勾选的 ${selectedAtr.size} 只 ATR 网格标的吗？`)) return;
+      selectedAtr.clear();
+      saveSelectedAtr();
+      renderSummary();
+      renderTable();
+      showToast("已清空全部 ATR 勾选");
+    }
+
     function renderSummary() {
-      const counts = { ALL: PAYLOAD.items.length, green: 0, yellow: 0, lightred: 0, darkred: 0 };
+      const counts = { ALL: PAYLOAD.items.length, SELECTED: selectedAtr.size, green: 0, yellow: 0, lightred: 0, darkred: 0 };
       PAYLOAD.items.forEach(x => { if (counts[x.level] !== undefined) counts[x.level]++; });
       const cards = [
         { k: "ALL", label: "全部监控指数", val: counts.ALL, cls: "" },
+        { k: "SELECTED", label: "已选 ATR 网格", val: counts.SELECTED, cls: "c-blue" },
         { k: "green", label: "跌破底部（绿）", val: counts.green, cls: "c-green" },
         { k: "yellow", label: "跌破10%分位（黄）", val: counts.yellow, cls: "c-yellow" },
         { k: "lightred", label: "超过80%分位（浅红）", val: counts.lightred, cls: "c-lightred" },
@@ -206,14 +330,18 @@
       const t = document.getElementById("toast");
       t.textContent = msg;
       t.classList.add("show");
-      setTimeout(() => t.classList.remove("show"), 1300);
+      setTimeout(() => t.classList.remove("show"), 1600);
     }
 
     function renderTable() {
       const q = document.getElementById("searchInput").value.trim().toLowerCase();
       const sec = sectorSel.value;
       let rows = PAYLOAD.items.filter(x => {
-        if (currentFilter !== "ALL" && x.level !== currentFilter) return false;
+        if (currentFilter === "SELECTED") {
+          if (!selectedAtr.has(x.index_code)) return false;
+        } else if (currentFilter !== "ALL" && x.level !== currentFilter) {
+          return false;
+        }
         if (sec !== "ALL" && x.sector !== sec) return false;
         if (q) {
           const hay = `${x.index_code} ${x.index_name} ${x.fund_code} ${x.fund_name} ${x.sector}`.toLowerCase();
@@ -223,6 +351,12 @@
       });
 
       rows.sort((a, b) => {
+        if (sortKey === "_selected") {
+          const sa = selectedAtr.has(a.index_code) ? 1 : 0;
+          const sb = selectedAtr.has(b.index_code) ? 1 : 0;
+          if (sa !== sb) return sortAsc ? sb - sa : sa - sb;
+          return a.pct - b.pct;
+        }
         const va = a[sortKey], vb = b[sortKey];
         if (typeof va === "number" && typeof vb === "number") return sortAsc ? va - vb : vb - va;
         return sortAsc ? String(va).localeCompare(String(vb), "zh") : String(vb).localeCompare(String(va), "zh");
@@ -230,14 +364,39 @@
 
       const tbody = document.getElementById("tableBody");
       tbody.innerHTML = rows.map(x => {
+        const isSel = selectedAtr.has(x.index_code);
+        const conflicts = getConflicts(x);
+        const isDim = !isSel && conflicts.length > 0;
+
+        let rowClasses = [`row-${x.level}`];
+        if (isDim) rowClasses.push("row-corr-dim");
+        if (isSel) rowClasses.push("row-selected");
+
         const biasStr = (x.bias_pct >= 0 ? "+" : "") + x.bias_pct.toFixed(1) + "%";
         const botTag = x.bottom_note ? `<span class="tag-note">${x.bottom_note}</span>` : "";
         const topTag = x.top_note ? `<span class="tag-note">${x.top_note}</span>` : "";
+        const etfPxStr = x.etf_close ? ` · ETF ¥${x.etf_close.toFixed(3)}` : "";
+
+        let corrHtml = "";
+        if (conflicts.length > 0) {
+          const topC = conflicts[0];
+          const more = conflicts.length > 1 ? ` 等${conflicts.length}只` : "";
+          corrHtml = isSel
+            ? `<div><span class="corr-overlap-tag">⚠️ 与已选「${topC.name}」重叠(${topC.corr.toFixed(2)})${more}</span></div>`
+            : `<div><span class="corr-warn-tag">强相关置灰：${topC.name}(${topC.corr.toFixed(2)})${more}</span></div>`;
+        }
+
         return `
-          <tr class="row-${x.level}">
+          <tr class="${rowClasses.join(' ')}">
+            <td class="chk-cell">
+              <input type="checkbox" class="atr-chk" ${isSel ? "checked" : ""}
+                     onchange="toggleAtr('${x.index_code}', this)"
+                     title="${isDim ? '与已选标的强相关，点击将弹出风险警告' : '勾选后自动加入第二页 ATR 网格指引'}" />
+            </td>
             <td>
               <div class="idx-name">${x.index_name}</div>
-              <div class="sub-meta">${x.index_code} · ${x.sector} · 收 ${x.close.toFixed(2)}（偏离 ${biasStr}）</div>
+              <div class="sub-meta">${x.index_code} · ${x.sector} · 偏离 ${biasStr}${etfPxStr}</div>
+              ${corrHtml}
             </td>
             <td>
               <span class="mono copyable" title="点击复制" onclick="navigator.clipboard.writeText('${x.fund_code}'); showToast('已复制 ${x.fund_code}')">${x.fund_code}</span>
@@ -268,13 +427,14 @@
       th.onclick = () => {
         const k = th.dataset.key;
         if (sortKey === k) sortAsc = !sortAsc;
-        else { sortKey = k; sortAsc = (k === "pct" || k === "bottom_th" || k === "grid_step"); }
+        else { sortKey = k; sortAsc = (k === "pct" || k === "bottom_th" || k === "grid_step" || k === "_selected"); }
         renderTable();
       };
     });
     document.getElementById("searchInput").oninput = renderTable;
     sectorSel.onchange = renderTable;
 
+    saveSelectedAtr();
     renderSummary();
     renderTable();
   </script>

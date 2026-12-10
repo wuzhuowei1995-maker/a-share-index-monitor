@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-11 02:56:54",
+  "generated_at": "2026-12-11 03:25:53",
   "latest_trade_date": "2026-12-10",
   "items": [
     {
@@ -8,6 +8,7 @@
       "sector": "科技TMT",
       "fund_code": "563230",
       "fund_name": "富国中证卫星产业ETF",
+      "etf_close": 0.879,
       "trade_date": "2026-12-10",
       "close": 687.05,
       "bias_pct": -31.17,
@@ -21,11 +22,40 @@
       "grid_step": 5.5,
       "grid_tranches": 4,
       "band_pct": 22.0,
+      "ma20": 674.88,
+      "below_ma20": false,
       "grid_main": "步长 5.5% · 4 份",
       "grid_sub": "区间 -22.0% ~ +22.0%",
       "tp_main": "网格每涨 5.5% 卖1份",
       "tp_sub": "破 +22.0% 停网 · 底仓持至 90% 破MA20",
-      "tp_cls": "tp-normal"
+      "tp_cls": "tp-normal",
+      "high_corr": [
+        {
+          "code": "399967",
+          "name": "中证军工",
+          "corr": 0.88
+        },
+        {
+          "code": "930651",
+          "name": "中证计算机主题",
+          "corr": 0.81
+        },
+        {
+          "code": "930713",
+          "name": "中证人工智能主题",
+          "corr": 0.78
+        },
+        {
+          "code": "H30590",
+          "name": "中证机器人",
+          "corr": 0.77
+        },
+        {
+          "code": "930986",
+          "name": "中证金融科技主题",
+          "corr": 0.75
+        }
+      ]
     },
     {
       "index_code": "931079",
@@ -33,6 +63,7 @@
       "sector": "科技TMT",
       "fund_code": "515050",
       "fund_name": "华夏中证5G通信主题ETF",
+      "etf_close": 0.633,
       "trade_date": "2026-12-10",
       "close": 1606.08,
       "bias_pct": -31.24,
@@ -46,11 +77,40 @@
       "grid_step": 6.0,
       "grid_tranches": 4,
       "band_pct": 24.0,
+      "ma20": 1609.84,
+      "below_ma20": true,
       "grid_main": "步长 6.0% · 4 份",
       "grid_sub": "区间 -24.0% ~ +24.0%",
       "tp_main": "网格每涨 6.0% 卖1份",
       "tp_sub": "破 +24.0% 停网 · 底仓持至 90% 破MA20",
-      "tp_cls": "tp-normal"
+      "tp_cls": "tp-normal",
+      "high_corr": [
+        {
+          "code": "980030",
+          "name": "国证消费电子主题",
+          "corr": 0.9
+        },
+        {
+          "code": "930713",
+          "name": "中证人工智能主题",
+          "corr": 0.88
+        },
+        {
+          "code": "980017",
+          "name": "国证半导体芯片",
+          "corr": 0.8
+        },
+        {
+          "code": "930651",
+          "name": "中证计算机主题",
+          "corr": 0.77
+        },
+        {
+          "code": "H30590",
+          "name": "中证机器人",
+          "corr": 0.76
+        }
+      ]
     },
     {
       "index_code": "930606",
@@ -58,6 +118,7 @@
       "sector": "周期基建",
       "fund_code": "515210",
       "fund_name": "国泰中证钢铁ETF",
+      "etf_close": 1.01,
       "trade_date": "2026-12-10",
       "close": 791.25,
       "bias_pct": -22.9,
@@ -71,11 +132,14 @@
       "grid_step": 2.5,
       "grid_tranches": 8,
       "band_pct": 20.0,
+      "ma20": 791.57,
+      "below_ma20": true,
       "grid_main": "步长 2.5% · 8 份",
       "grid_sub": "区间 -20.0% ~ +20.0%",
       "tp_main": "网格每涨 2.5% 卖1份",
       "tp_sub": "破 +20.0% 停网 · 底仓持至 90% 分位",
-      "tp_cls": "tp-normal"
+      "tp_cls": "tp-normal",
+      "high_corr": []
     },
     {
       "index_code": "980032",
@@ -83,6 +147,7 @@
       "sector": "新能源制造",
       "fund_code": "159755",
       "fund_name": "广发国证新能源车电池ETF",
+      "etf_close": 0.682,
       "trade_date": "2026-12-10",
       "close": 9908.87,
       "bias_pct": -32.19,
@@ -96,11 +161,35 @@
       "grid_step": 3.5,
       "grid_tranches": 6,
       "band_pct": 21.0,
+      "ma20": 10165.8,
+      "below_ma20": true,
       "grid_main": "步长 3.5% · 6 份",
       "grid_sub": "区间 -21.0% ~ +21.0%",
       "tp_main": "网格每涨 3.5% 卖1份",
       "tp_sub": "破 +21.0% 停网 · 底仓持至 90% 破MA20",
-      "tp_cls": "tp-normal"
+      "tp_cls": "tp-normal",
+      "high_corr": [
+        {
+          "code": "000813",
+          "name": "中证细分化工产业主题",
+          "corr": 0.8
+        },
+        {
+          "code": "H30590",
+          "name": "中证机器人",
+          "corr": 0.79
+        },
+        {
+          "code": "931151",
+          "name": "中证光伏产业",
+          "corr": 0.77
+        },
+        {
+          "code": "000819",
+          "name": "中证申万有色金属",
+          "corr": 0.75
+        }
+      ]
     },
     {
       "index_code": "930598",
@@ -108,6 +197,7 @@
       "sector": "周期基建",
       "fund_code": "516150",
       "fund_name": "嘉实中证稀土产业ETF",
+      "etf_close": 1.358,
       "trade_date": "2026-12-10",
       "close": 2066.57,
       "bias_pct": -25.3,
@@ -121,11 +211,20 @@
       "grid_step": 4.0,
       "grid_tranches": 5,
       "band_pct": 20.0,
+      "ma20": 2025.19,
+      "below_ma20": false,
       "grid_main": "步长 4.0% · 5 份",
       "grid_sub": "区间 -20.0% ~ +20.0%",
       "tp_main": "网格每涨 4.0% 卖1份",
       "tp_sub": "破 +20.0% 停网 · 底仓持至 90% 破MA20",
-      "tp_cls": "tp-normal"
+      "tp_cls": "tp-normal",
+      "high_corr": [
+        {
+          "code": "000819",
+          "name": "中证申万有色金属",
+          "corr": 0.83
+        }
+      ]
     },
     {
       "index_code": "931008",
@@ -133,6 +232,7 @@
       "sector": "新能源制造",
       "fund_code": "004854",
       "fund_name": "广发中证全指汽车指数A",
+      "etf_close": null,
       "trade_date": "2026-12-10",
       "close": 7278.13,
       "bias_pct": -26.1,
@@ -146,11 +246,14 @@
       "grid_step": 2.5,
       "grid_tranches": 8,
       "band_pct": 20.0,
+      "ma20": 7363.38,
+      "below_ma20": true,
       "grid_main": "步长 2.5% · 8 份",
       "grid_sub": "区间 -20.0% ~ +20.0%",
       "tp_main": "网格每涨 2.5% 卖1份",
       "tp_sub": "破 +20.0% 停网 · 底仓持至 90% 破MA20",
-      "tp_cls": "tp-normal"
+      "tp_cls": "tp-normal",
+      "high_corr": []
     },
     {
       "index_code": "000819",
@@ -158,6 +261,7 @@
       "sector": "周期基建",
       "fund_code": "512400",
       "fund_name": "南方中证申万有色金属ETF",
+      "etf_close": 1.343,
       "trade_date": "2026-12-10",
       "close": 6734.21,
       "bias_pct": -26.48,
@@ -171,11 +275,35 @@
       "grid_step": 3.5,
       "grid_tranches": 6,
       "band_pct": 21.0,
+      "ma20": 6530.41,
+      "below_ma20": false,
       "grid_main": "步长 3.5% · 6 份",
       "grid_sub": "区间 -21.0% ~ +21.0%",
       "tp_main": "网格每涨 3.5% 卖1份",
       "tp_sub": "破 +21.0% 停网 · 底仓持至 90% 破MA20",
-      "tp_cls": "tp-normal"
+      "tp_cls": "tp-normal",
+      "high_corr": [
+        {
+          "code": "930598",
+          "name": "中证稀土产业",
+          "corr": 0.83
+        },
+        {
+          "code": "931238",
+          "name": "中证沪深港黄金产业股票",
+          "corr": 0.81
+        },
+        {
+          "code": "000813",
+          "name": "中证细分化工产业主题",
+          "corr": 0.81
+        },
+        {
+          "code": "980032",
+          "name": "国证新能源车电池",
+          "corr": 0.75
+        }
+      ]
     },
     {
       "index_code": "931151",
@@ -183,6 +311,7 @@
       "sector": "新能源制造",
       "fund_code": "515790",
       "fund_name": "华泰柏瑞中证光伏产业ETF",
+      "etf_close": 0.652,
       "trade_date": "2026-12-10",
       "close": 1915.11,
       "bias_pct": -30.79,
@@ -196,11 +325,20 @@
       "grid_step": 3.0,
       "grid_tranches": 7,
       "band_pct": 21.0,
+      "ma20": 1926.89,
+      "below_ma20": true,
       "grid_main": "步长 3.0% · 7 份",
       "grid_sub": "区间 -21.0% ~ +21.0%",
       "tp_main": "网格每涨 3.0% 卖1份",
       "tp_sub": "破 +21.0% 停网 · 底仓持至 80% 分位",
-      "tp_cls": "tp-normal"
+      "tp_cls": "tp-normal",
+      "high_corr": [
+        {
+          "code": "980032",
+          "name": "国证新能源车电池",
+          "corr": 0.77
+        }
+      ]
     },
     {
       "index_code": "931238",
@@ -208,6 +346,7 @@
       "sector": "周期基建",
       "fund_code": "517520",
       "fund_name": "永赢中证沪深港黄金产业股票ETF",
+      "etf_close": 1.663,
       "trade_date": "2026-12-10",
       "close": 2611.78,
       "bias_pct": -19.69,
@@ -221,11 +360,20 @@
       "grid_step": 4.0,
       "grid_tranches": 5,
       "band_pct": 20.0,
+      "ma20": 2455.11,
+      "below_ma20": false,
       "grid_main": "步长 4.0% · 5 份",
       "grid_sub": "区间 -20.0% ~ +20.0%",
       "tp_main": "网格每涨 4.0% 卖1份",
       "tp_sub": "破 +20.0% 停网 · 底仓持至 90% 分位",
-      "tp_cls": "tp-normal"
+      "tp_cls": "tp-normal",
+      "high_corr": [
+        {
+          "code": "000819",
+          "name": "中证申万有色金属",
+          "corr": 0.81
+        }
+      ]
     },
     {
       "index_code": "399967",
@@ -233,6 +381,7 @@
       "sector": "新能源制造",
       "fund_code": "512660",
       "fund_name": "国泰中证军工ETF",
+      "etf_close": 0.97,
       "trade_date": "2026-12-10",
       "close": 9800.67,
       "bias_pct": -22.67,
@@ -246,11 +395,30 @@
       "grid_step": 3.5,
       "grid_tranches": 6,
       "band_pct": 21.0,
+      "ma20": 9603.3,
+      "below_ma20": false,
       "grid_main": "步长 3.5% · 6 份",
       "grid_sub": "区间 -21.0% ~ +21.0%",
       "tp_main": "网格每涨 3.5% 卖1份",
       "tp_sub": "破 +21.0% 停网 · 底仓持至 90% 分位",
-      "tp_cls": "tp-normal"
+      "tp_cls": "tp-normal",
+      "high_corr": [
+        {
+          "code": "931594",
+          "name": "中证卫星产业",
+          "corr": 0.88
+        },
+        {
+          "code": "H30590",
+          "name": "中证机器人",
+          "corr": 0.77
+        },
+        {
+          "code": "930651",
+          "name": "中证计算机主题",
+          "corr": 0.76
+        }
+      ]
     },
     {
       "index_code": "000813",
@@ -258,6 +426,7 @@
       "sector": "周期基建",
       "fund_code": "159870",
       "fund_name": "鹏华中证细分化工产业主题ETF",
+      "etf_close": 0.655,
       "trade_date": "2026-12-10",
       "close": 2996.65,
       "bias_pct": -20.29,
@@ -271,11 +440,35 @@
       "grid_step": 2.5,
       "grid_tranches": 8,
       "band_pct": 20.0,
+      "ma20": 2959.77,
+      "below_ma20": false,
       "grid_main": "步长 2.5% · 8 份",
       "grid_sub": "区间 -20.0% ~ +20.0%",
       "tp_main": "网格每涨 2.5% 卖1份",
       "tp_sub": "破 +20.0% 停网 · 底仓持至 90% 破MA20",
-      "tp_cls": "tp-normal"
+      "tp_cls": "tp-normal",
+      "high_corr": [
+        {
+          "code": "000819",
+          "name": "中证申万有色金属",
+          "corr": 0.81
+        },
+        {
+          "code": "980032",
+          "name": "国证新能源车电池",
+          "corr": 0.8
+        },
+        {
+          "code": "H30206",
+          "name": "中证全指通信设备",
+          "corr": 0.78
+        },
+        {
+          "code": "H30590",
+          "name": "中证机器人",
+          "corr": 0.75
+        }
+      ]
     },
     {
       "index_code": "H30199",
@@ -283,6 +476,7 @@
       "sector": "新能源制造",
       "fund_code": "159611",
       "fund_name": "广发中证全指电力公用事业ETF",
+      "etf_close": 1.02,
       "trade_date": "2026-12-10",
       "close": 2823.81,
       "bias_pct": -5.85,
@@ -296,11 +490,14 @@
       "grid_step": 2.5,
       "grid_tranches": 8,
       "band_pct": 20.0,
+      "ma20": 2858.73,
+      "below_ma20": true,
       "grid_main": "步长 2.5% · 8 份",
       "grid_sub": "区间 -20.0% ~ +20.0%",
       "tp_main": "网格每涨 2.5% 卖1份",
       "tp_sub": "破 +20.0% 停网 · 底仓持至 80% 分位",
-      "tp_cls": "tp-normal"
+      "tp_cls": "tp-normal",
+      "high_corr": []
     },
     {
       "index_code": "980030",
@@ -308,6 +505,7 @@
       "sector": "科技TMT",
       "fund_code": "159732",
       "fund_name": "华夏国证消费电子主题ETF",
+      "etf_close": 0.978,
       "trade_date": "2026-12-10",
       "close": 6327.59,
       "bias_pct": -23.35,
@@ -321,11 +519,40 @@
       "grid_step": 4.5,
       "grid_tranches": 5,
       "band_pct": 22.5,
+      "ma20": 6306.82,
+      "below_ma20": false,
       "grid_main": "步长 4.5% · 5 份",
       "grid_sub": "区间 -22.5% ~ +22.5%",
       "tp_main": "网格每涨 4.5% 卖1份",
       "tp_sub": "破 +22.5% 停网 · 底仓持至 90% 分位",
-      "tp_cls": "tp-normal"
+      "tp_cls": "tp-normal",
+      "high_corr": [
+        {
+          "code": "931079",
+          "name": "中证5G通信主题",
+          "corr": 0.9
+        },
+        {
+          "code": "980017",
+          "name": "国证半导体芯片",
+          "corr": 0.88
+        },
+        {
+          "code": "930713",
+          "name": "中证人工智能主题",
+          "corr": 0.87
+        },
+        {
+          "code": "930651",
+          "name": "中证计算机主题",
+          "corr": 0.86
+        },
+        {
+          "code": "H30590",
+          "name": "中证机器人",
+          "corr": 0.82
+        }
+      ]
     },
     {
       "index_code": "930901",
@@ -333,6 +560,7 @@
       "sector": "科技TMT",
       "fund_code": "159869",
       "fund_name": "华夏中证动漫游戏ETF",
+      "etf_close": 0.924,
       "trade_date": "2026-12-10",
       "close": 1343.87,
       "bias_pct": -25.0,
@@ -346,11 +574,35 @@
       "grid_step": 3.5,
       "grid_tranches": 6,
       "band_pct": 21.0,
+      "ma20": 1343.66,
+      "below_ma20": false,
       "grid_main": "步长 3.5% · 6 份",
       "grid_sub": "区间 -21.0% ~ +21.0%",
       "tp_main": "网格每涨 3.5% 卖1份",
       "tp_sub": "破 +21.0% 停网 · 底仓持至 90% 分位",
-      "tp_cls": "tp-normal"
+      "tp_cls": "tp-normal",
+      "high_corr": [
+        {
+          "code": "399971",
+          "name": "中证传媒",
+          "corr": 0.93
+        },
+        {
+          "code": "930781",
+          "name": "中证影视主题",
+          "corr": 0.89
+        },
+        {
+          "code": "930651",
+          "name": "中证计算机主题",
+          "corr": 0.78
+        },
+        {
+          "code": "930986",
+          "name": "中证金融科技主题",
+          "corr": 0.77
+        }
+      ]
     },
     {
       "index_code": "931009",
@@ -358,6 +610,7 @@
       "sector": "周期基建",
       "fund_code": "159745",
       "fund_name": "国泰中证全指建筑材料ETF",
+      "etf_close": 0.485,
       "trade_date": "2026-12-10",
       "close": 4607.73,
       "bias_pct": -19.41,
@@ -371,11 +624,20 @@
       "grid_step": 2.5,
       "grid_tranches": 8,
       "band_pct": 20.0,
+      "ma20": 4520.48,
+      "below_ma20": false,
       "grid_main": "步长 2.5% · 8 份",
       "grid_sub": "区间 -20.0% ~ +20.0%",
       "tp_main": "网格每涨 2.5% 卖1份",
       "tp_sub": "破 +20.0% 停网 · 底仓持至 90% 破MA20",
-      "tp_cls": "tp-normal"
+      "tp_cls": "tp-normal",
+      "high_corr": [
+        {
+          "code": "931775",
+          "name": "中证全指房地产",
+          "corr": 0.81
+        }
+      ]
     },
     {
       "index_code": "930713",
@@ -383,6 +645,7 @@
       "sector": "科技TMT",
       "fund_code": "159819",
       "fund_name": "易方达中证人工智能主题ETF",
+      "etf_close": 1.389,
       "trade_date": "2026-12-10",
       "close": 4762.04,
       "bias_pct": -17.5,
@@ -396,11 +659,55 @@
       "grid_step": 4.5,
       "grid_tranches": 5,
       "band_pct": 22.5,
+      "ma20": 4619.08,
+      "below_ma20": false,
       "grid_main": "步长 4.5% · 5 份",
       "grid_sub": "区间 -22.5% ~ +22.5%",
       "tp_main": "网格每涨 4.5% 卖1份",
       "tp_sub": "破 +22.5% 停网 · 底仓持至 90% 破MA20",
-      "tp_cls": "tp-normal"
+      "tp_cls": "tp-normal",
+      "high_corr": [
+        {
+          "code": "930651",
+          "name": "中证计算机主题",
+          "corr": 0.94
+        },
+        {
+          "code": "931079",
+          "name": "中证5G通信主题",
+          "corr": 0.88
+        },
+        {
+          "code": "980017",
+          "name": "国证半导体芯片",
+          "corr": 0.87
+        },
+        {
+          "code": "980030",
+          "name": "国证消费电子主题",
+          "corr": 0.87
+        },
+        {
+          "code": "H30590",
+          "name": "中证机器人",
+          "corr": 0.85
+        },
+        {
+          "code": "930986",
+          "name": "中证金融科技主题",
+          "corr": 0.83
+        },
+        {
+          "code": "931594",
+          "name": "中证卫星产业",
+          "corr": 0.78
+        },
+        {
+          "code": "399971",
+          "name": "中证传媒",
+          "corr": 0.76
+        }
+      ]
     },
     {
       "index_code": "399995",
@@ -408,6 +715,7 @@
       "sector": "周期基建",
       "fund_code": "516970",
       "fund_name": "广发中证基建工程ETF",
+      "etf_close": 0.98,
       "trade_date": "2026-12-10",
       "close": 3156.71,
       "bias_pct": -15.67,
@@ -421,11 +729,20 @@
       "grid_step": 2.5,
       "grid_tranches": 8,
       "band_pct": 20.0,
+      "ma20": 3115.71,
+      "below_ma20": false,
       "grid_main": "步长 2.5% · 8 份",
       "grid_sub": "区间 -20.0% ~ +20.0%",
       "tp_main": "网格每涨 2.5% 卖1份",
       "tp_sub": "破 +20.0% 停网 · 底仓持至 80% 分位",
-      "tp_cls": "tp-normal"
+      "tp_cls": "tp-normal",
+      "high_corr": [
+        {
+          "code": "H30171",
+          "name": "中证全指运输",
+          "corr": 0.82
+        }
+      ]
     },
     {
       "index_code": "H30206",
@@ -433,6 +750,7 @@
       "sector": "科技TMT",
       "fund_code": "515880",
       "fund_name": "国泰中证全指通信设备ETF",
+      "etf_close": 0.409,
       "trade_date": "2026-12-10",
       "close": 2636.36,
       "bias_pct": -16.83,
@@ -446,11 +764,30 @@
       "grid_step": 2.5,
       "grid_tranches": 8,
       "band_pct": 20.0,
+      "ma20": 2547.06,
+      "below_ma20": false,
       "grid_main": "步长 2.5% · 8 份",
       "grid_sub": "区间 -20.0% ~ +20.0%",
       "tp_main": "网格每涨 2.5% 卖1份",
       "tp_sub": "破 +20.0% 停网 · 底仓持至 90% 分位",
-      "tp_cls": "tp-normal"
+      "tp_cls": "tp-normal",
+      "high_corr": [
+        {
+          "code": "H30171",
+          "name": "中证全指运输",
+          "corr": 0.79
+        },
+        {
+          "code": "000813",
+          "name": "中证细分化工产业主题",
+          "corr": 0.78
+        },
+        {
+          "code": "930651",
+          "name": "中证计算机主题",
+          "corr": 0.76
+        }
+      ]
     },
     {
       "index_code": "399975",
@@ -458,6 +795,7 @@
       "sector": "大金融",
       "fund_code": "512880",
       "fund_name": "国泰中证全指证券公司ETF",
+      "etf_close": 0.973,
       "trade_date": "2026-12-10",
       "close": 672.55,
       "bias_pct": -12.06,
@@ -471,11 +809,25 @@
       "grid_step": 2.5,
       "grid_tranches": 8,
       "band_pct": 20.0,
+      "ma20": 675.97,
+      "below_ma20": true,
       "grid_main": "步长 2.5% · 8 份",
       "grid_sub": "区间 -20.0% ~ +20.0%",
       "tp_main": "网格每涨 2.5% 卖1份",
       "tp_sub": "破 +20.0% 停网 · 底仓持至 90% 分位",
-      "tp_cls": "tp-normal"
+      "tp_cls": "tp-normal",
+      "high_corr": [
+        {
+          "code": "000849",
+          "name": "沪深300非银行金融",
+          "corr": 0.93
+        },
+        {
+          "code": "930986",
+          "name": "中证金融科技主题",
+          "corr": 0.75
+        }
+      ]
     },
     {
       "index_code": "399971",
@@ -483,6 +835,7 @@
       "sector": "科技TMT",
       "fund_code": "512980",
       "fund_name": "广发中证传媒ETF",
+      "etf_close": 0.76,
       "trade_date": "2026-12-10",
       "close": 1116.75,
       "bias_pct": -18.19,
@@ -496,11 +849,40 @@
       "grid_step": 3.5,
       "grid_tranches": 6,
       "band_pct": 21.0,
+      "ma20": 1103.24,
+      "below_ma20": false,
       "grid_main": "步长 3.5% · 6 份",
       "grid_sub": "区间 -21.0% ~ +21.0%",
       "tp_main": "网格每涨 3.5% 卖1份",
       "tp_sub": "破 +21.0% 停网 · 底仓持至 80% 分位",
-      "tp_cls": "tp-normal"
+      "tp_cls": "tp-normal",
+      "high_corr": [
+        {
+          "code": "930901",
+          "name": "中证动漫游戏",
+          "corr": 0.93
+        },
+        {
+          "code": "930781",
+          "name": "中证影视主题",
+          "corr": 0.92
+        },
+        {
+          "code": "930651",
+          "name": "中证计算机主题",
+          "corr": 0.82
+        },
+        {
+          "code": "930986",
+          "name": "中证金融科技主题",
+          "corr": 0.81
+        },
+        {
+          "code": "930713",
+          "name": "中证人工智能主题",
+          "corr": 0.76
+        }
+      ]
     },
     {
       "index_code": "930651",
@@ -508,6 +890,7 @@
       "sector": "科技TMT",
       "fund_code": "159998",
       "fund_name": "天弘中证计算机主题ETF",
+      "etf_close": 0.849,
       "trade_date": "2026-12-10",
       "close": 6429.33,
       "bias_pct": -15.5,
@@ -521,11 +904,75 @@
       "grid_step": 3.5,
       "grid_tranches": 6,
       "band_pct": 21.0,
+      "ma20": 6122.02,
+      "below_ma20": false,
       "grid_main": "步长 3.5% · 6 份",
       "grid_sub": "区间 -21.0% ~ +21.0%",
       "tp_main": "网格每涨 3.5% 卖1份",
       "tp_sub": "破 +21.0% 停网 · 底仓持至 90% 分位",
-      "tp_cls": "tp-normal"
+      "tp_cls": "tp-normal",
+      "high_corr": [
+        {
+          "code": "930713",
+          "name": "中证人工智能主题",
+          "corr": 0.94
+        },
+        {
+          "code": "930986",
+          "name": "中证金融科技主题",
+          "corr": 0.92
+        },
+        {
+          "code": "H30590",
+          "name": "中证机器人",
+          "corr": 0.86
+        },
+        {
+          "code": "980030",
+          "name": "国证消费电子主题",
+          "corr": 0.86
+        },
+        {
+          "code": "980017",
+          "name": "国证半导体芯片",
+          "corr": 0.84
+        },
+        {
+          "code": "399971",
+          "name": "中证传媒",
+          "corr": 0.82
+        },
+        {
+          "code": "931594",
+          "name": "中证卫星产业",
+          "corr": 0.81
+        },
+        {
+          "code": "930901",
+          "name": "中证动漫游戏",
+          "corr": 0.78
+        },
+        {
+          "code": "931079",
+          "name": "中证5G通信主题",
+          "corr": 0.77
+        },
+        {
+          "code": "H30206",
+          "name": "中证全指通信设备",
+          "corr": 0.76
+        },
+        {
+          "code": "399967",
+          "name": "中证军工",
+          "corr": 0.76
+        },
+        {
+          "code": "930781",
+          "name": "中证影视主题",
+          "corr": 0.75
+        }
+      ]
     },
     {
       "index_code": "H30590",
@@ -533,6 +980,7 @@
       "sector": "科技TMT",
       "fund_code": "562500",
       "fund_name": "华夏中证机器人ETF",
+      "etf_close": 0.86,
       "trade_date": "2026-12-10",
       "close": 1608.79,
       "bias_pct": -13.52,
@@ -546,11 +994,65 @@
       "grid_step": 5.0,
       "grid_tranches": 4,
       "band_pct": 20.0,
+      "ma20": 1549.21,
+      "below_ma20": false,
       "grid_main": "步长 5.0% · 4 份",
       "grid_sub": "区间 -20.0% ~ +20.0%",
       "tp_main": "网格每涨 5.0% 卖1份",
       "tp_sub": "破 +20.0% 停网 · 底仓持至 90% 破MA20",
-      "tp_cls": "tp-normal"
+      "tp_cls": "tp-normal",
+      "high_corr": [
+        {
+          "code": "930651",
+          "name": "中证计算机主题",
+          "corr": 0.86
+        },
+        {
+          "code": "930713",
+          "name": "中证人工智能主题",
+          "corr": 0.85
+        },
+        {
+          "code": "980030",
+          "name": "国证消费电子主题",
+          "corr": 0.82
+        },
+        {
+          "code": "930986",
+          "name": "中证金融科技主题",
+          "corr": 0.79
+        },
+        {
+          "code": "980032",
+          "name": "国证新能源车电池",
+          "corr": 0.79
+        },
+        {
+          "code": "980017",
+          "name": "国证半导体芯片",
+          "corr": 0.78
+        },
+        {
+          "code": "931594",
+          "name": "中证卫星产业",
+          "corr": 0.77
+        },
+        {
+          "code": "399967",
+          "name": "中证军工",
+          "corr": 0.77
+        },
+        {
+          "code": "931079",
+          "name": "中证5G通信主题",
+          "corr": 0.76
+        },
+        {
+          "code": "000813",
+          "name": "中证细分化工产业主题",
+          "corr": 0.75
+        }
+      ]
     },
     {
       "index_code": "980017",
@@ -558,6 +1060,7 @@
       "sector": "科技TMT",
       "fund_code": "159995",
       "fund_name": "华夏国证半导体芯片ETF",
+      "etf_close": 0.911,
       "trade_date": "2026-12-10",
       "close": 13419.72,
       "bias_pct": -12.55,
@@ -571,11 +1074,40 @@
       "grid_step": 5.5,
       "grid_tranches": 4,
       "band_pct": 22.0,
+      "ma20": 12701.99,
+      "below_ma20": false,
       "grid_main": "步长 5.5% · 4 份",
       "grid_sub": "区间 -22.0% ~ +22.0%",
       "tp_main": "网格每涨 5.5% 卖1份",
       "tp_sub": "破 +22.0% 停网 · 底仓持至 90% 破MA20",
-      "tp_cls": "tp-normal"
+      "tp_cls": "tp-normal",
+      "high_corr": [
+        {
+          "code": "980030",
+          "name": "国证消费电子主题",
+          "corr": 0.88
+        },
+        {
+          "code": "930713",
+          "name": "中证人工智能主题",
+          "corr": 0.87
+        },
+        {
+          "code": "930651",
+          "name": "中证计算机主题",
+          "corr": 0.84
+        },
+        {
+          "code": "931079",
+          "name": "中证5G通信主题",
+          "corr": 0.8
+        },
+        {
+          "code": "H30590",
+          "name": "中证机器人",
+          "corr": 0.78
+        }
+      ]
     },
     {
       "index_code": "930986",
@@ -583,6 +1115,7 @@
       "sector": "大金融",
       "fund_code": "159851",
       "fund_name": "华宝中证金融科技主题ETF",
+      "etf_close": 0.589,
       "trade_date": "2026-12-10",
       "close": 2160.09,
       "bias_pct": -14.81,
@@ -596,11 +1129,55 @@
       "grid_step": 4.5,
       "grid_tranches": 5,
       "band_pct": 22.5,
+      "ma20": 1996.65,
+      "below_ma20": false,
       "grid_main": "步长 4.5% · 5 份",
       "grid_sub": "区间 -22.5% ~ +22.5%",
       "tp_main": "网格每涨 4.5% 卖1份",
       "tp_sub": "破 +22.5% 停网 · 底仓持至 80% 分位",
-      "tp_cls": "tp-normal"
+      "tp_cls": "tp-normal",
+      "high_corr": [
+        {
+          "code": "930651",
+          "name": "中证计算机主题",
+          "corr": 0.92
+        },
+        {
+          "code": "930713",
+          "name": "中证人工智能主题",
+          "corr": 0.83
+        },
+        {
+          "code": "399971",
+          "name": "中证传媒",
+          "corr": 0.81
+        },
+        {
+          "code": "H30590",
+          "name": "中证机器人",
+          "corr": 0.79
+        },
+        {
+          "code": "930901",
+          "name": "中证动漫游戏",
+          "corr": 0.77
+        },
+        {
+          "code": "399975",
+          "name": "中证全指证券公司",
+          "corr": 0.75
+        },
+        {
+          "code": "930781",
+          "name": "中证影视主题",
+          "corr": 0.75
+        },
+        {
+          "code": "931594",
+          "name": "中证卫星产业",
+          "corr": 0.75
+        }
+      ]
     },
     {
       "index_code": "931775",
@@ -608,6 +1185,7 @@
       "sector": "周期基建",
       "fund_code": "512200",
       "fund_name": "南方中证全指房地产ETF",
+      "etf_close": 1.089,
       "trade_date": "2026-12-10",
       "close": 2166.13,
       "bias_pct": -17.43,
@@ -621,11 +1199,20 @@
       "grid_step": 2.5,
       "grid_tranches": 8,
       "band_pct": 20.0,
+      "ma20": 2093.34,
+      "below_ma20": false,
       "grid_main": "步长 2.5% · 8 份",
       "grid_sub": "区间 -20.0% ~ +20.0%",
       "tp_main": "网格每涨 2.5% 卖1份",
       "tp_sub": "破 +20.0% 停网 · 底仓持至 90% 分位",
-      "tp_cls": "tp-normal"
+      "tp_cls": "tp-normal",
+      "high_corr": [
+        {
+          "code": "931009",
+          "name": "中证全指建筑材料",
+          "corr": 0.81
+        }
+      ]
     },
     {
       "index_code": "930633",
@@ -633,6 +1220,7 @@
       "sector": "大消费",
       "fund_code": "159766",
       "fund_name": "富国中证旅游主题ETF",
+      "etf_close": 0.557,
       "trade_date": "2026-12-10",
       "close": 2259.69,
       "bias_pct": -13.19,
@@ -646,11 +1234,20 @@
       "grid_step": 2.5,
       "grid_tranches": 8,
       "band_pct": 20.0,
+      "ma20": 2148.55,
+      "below_ma20": false,
       "grid_main": "步长 2.5% · 8 份",
       "grid_sub": "区间 -20.0% ~ +20.0%",
       "tp_main": "网格每涨 2.5% 卖1份",
       "tp_sub": "破 +20.0% 停网 · 底仓持至 80% 分位",
-      "tp_cls": "tp-normal"
+      "tp_cls": "tp-normal",
+      "high_corr": [
+        {
+          "code": "H30171",
+          "name": "中证全指运输",
+          "corr": 0.77
+        }
+      ]
     },
     {
       "index_code": "000849",
@@ -658,6 +1255,7 @@
       "sector": "大金融",
       "fund_code": "512070",
       "fund_name": "易方达沪深300非银行金融ETF",
+      "etf_close": 0.753,
       "trade_date": "2026-12-10",
       "close": 8841.22,
       "bias_pct": -9.19,
@@ -671,11 +1269,20 @@
       "grid_step": 2.5,
       "grid_tranches": 8,
       "band_pct": 20.0,
+      "ma20": 8865.28,
+      "below_ma20": true,
       "grid_main": "步长 2.5% · 8 份",
       "grid_sub": "区间 -20.0% ~ +20.0%",
       "tp_main": "网格每涨 2.5% 卖1份",
       "tp_sub": "破 +20.0% 停网 · 底仓持至 80% 分位",
-      "tp_cls": "tp-normal"
+      "tp_cls": "tp-normal",
+      "high_corr": [
+        {
+          "code": "399975",
+          "name": "中证全指证券公司",
+          "corr": 0.93
+        }
+      ]
     },
     {
       "index_code": "930697",
@@ -683,6 +1290,7 @@
       "sector": "大消费",
       "fund_code": "159996",
       "fund_name": "国泰中证全指家用电器ETF",
+      "etf_close": 1.421,
       "trade_date": "2026-12-10",
       "close": 11247.87,
       "bias_pct": -5.13,
@@ -696,11 +1304,14 @@
       "grid_step": 2.5,
       "grid_tranches": 8,
       "band_pct": 20.0,
+      "ma20": 11003.75,
+      "below_ma20": false,
       "grid_main": "步长 2.5% · 8 份",
       "grid_sub": "区间 -20.0% ~ +20.0%",
       "tp_main": "网格每涨 2.5% 卖1份",
       "tp_sub": "破 +20.0% 停网 · 底仓持至 90% 分位",
-      "tp_cls": "tp-normal"
+      "tp_cls": "tp-normal",
+      "high_corr": []
     },
     {
       "index_code": "H30198",
@@ -708,6 +1319,7 @@
       "sector": "周期基建",
       "fund_code": "561360",
       "fund_name": "国泰中证油气产业ETF",
+      "etf_close": 1.309,
       "trade_date": "2026-12-10",
       "close": 2189.3,
       "bias_pct": -9.7,
@@ -721,11 +1333,14 @@
       "grid_step": 2.5,
       "grid_tranches": 8,
       "band_pct": 20.0,
+      "ma20": 2182.97,
+      "below_ma20": false,
       "grid_main": "步长 2.5% · 8 份",
       "grid_sub": "区间 -20.0% ~ +20.0%",
       "tp_main": "网格每涨 2.5% 卖1份",
       "tp_sub": "破 +20.0% 停网 · 底仓持至 90% 分位",
-      "tp_cls": "tp-normal"
+      "tp_cls": "tp-normal",
+      "high_corr": []
     },
     {
       "index_code": "930781",
@@ -733,6 +1348,7 @@
       "sector": "科技TMT",
       "fund_code": "159855",
       "fund_name": "银华中证影视主题ETF",
+      "etf_close": 0.765,
       "trade_date": "2026-12-10",
       "close": 1343.36,
       "bias_pct": -12.12,
@@ -746,11 +1362,35 @@
       "grid_step": 5.0,
       "grid_tranches": 4,
       "band_pct": 20.0,
+      "ma20": 1390.43,
+      "below_ma20": true,
       "grid_main": "步长 5.0% · 4 份",
       "grid_sub": "区间 -20.0% ~ +20.0%",
       "tp_main": "网格每涨 5.0% 卖1份",
       "tp_sub": "破 +20.0% 停网 · 底仓持至 90% 分位",
-      "tp_cls": "tp-normal"
+      "tp_cls": "tp-normal",
+      "high_corr": [
+        {
+          "code": "399971",
+          "name": "中证传媒",
+          "corr": 0.92
+        },
+        {
+          "code": "930901",
+          "name": "中证动漫游戏",
+          "corr": 0.89
+        },
+        {
+          "code": "930986",
+          "name": "中证金融科技主题",
+          "corr": 0.75
+        },
+        {
+          "code": "930651",
+          "name": "中证计算机主题",
+          "corr": 0.75
+        }
+      ]
     },
     {
       "index_code": "930641",
@@ -758,6 +1398,7 @@
       "sector": "医药医疗",
       "fund_code": "560080",
       "fund_name": "汇添富中证中药ETF",
+      "etf_close": 0.978,
       "trade_date": "2026-12-10",
       "close": 8623.18,
       "bias_pct": -3.09,
@@ -771,11 +1412,25 @@
       "grid_step": 2.5,
       "grid_tranches": 8,
       "band_pct": 20.0,
+      "ma20": 8403.33,
+      "below_ma20": false,
       "grid_main": "步长 2.5% · 8 份",
       "grid_sub": "区间 -20.0% ~ +20.0%",
       "tp_main": "网格每涨 2.5% 卖1份",
       "tp_sub": "破 +20.0% 停网 · 底仓持至 80% 分位",
-      "tp_cls": "tp-normal"
+      "tp_cls": "tp-normal",
+      "high_corr": [
+        {
+          "code": "000913",
+          "name": "沪深300医药卫生",
+          "corr": 0.86
+        },
+        {
+          "code": "H30217",
+          "name": "中证全指医疗器械",
+          "corr": 0.78
+        }
+      ]
     },
     {
       "index_code": "H30217",
@@ -783,6 +1438,7 @@
       "sector": "医药医疗",
       "fund_code": "159883",
       "fund_name": "永赢中证全指医疗器械ETF",
+      "etf_close": 0.432,
       "trade_date": "2026-12-10",
       "close": 8586.35,
       "bias_pct": -7.46,
@@ -796,11 +1452,35 @@
       "grid_step": 2.5,
       "grid_tranches": 8,
       "band_pct": 20.0,
+      "ma20": 8424.85,
+      "below_ma20": false,
       "grid_main": "步长 2.5% · 8 份",
       "grid_sub": "区间 -20.0% ~ +20.0%",
       "tp_main": "网格每涨 2.5% 卖1份",
       "tp_sub": "破 +20.0% 停网 · 底仓持至 90% 分位",
-      "tp_cls": "tp-normal"
+      "tp_cls": "tp-normal",
+      "high_corr": [
+        {
+          "code": "399989",
+          "name": "中证医疗",
+          "corr": 0.93
+        },
+        {
+          "code": "000913",
+          "name": "沪深300医药卫生",
+          "corr": 0.8
+        },
+        {
+          "code": "931152",
+          "name": "中证创新药产业",
+          "corr": 0.8
+        },
+        {
+          "code": "930641",
+          "name": "中证中药",
+          "corr": 0.78
+        }
+      ]
     },
     {
       "index_code": "399998",
@@ -808,6 +1488,7 @@
       "sector": "周期基建",
       "fund_code": "515220",
       "fund_name": "国泰中证煤炭ETF",
+      "etf_close": 1.174,
       "trade_date": "2026-12-10",
       "close": 2212.09,
       "bias_pct": -3.2,
@@ -821,11 +1502,14 @@
       "grid_step": 2.5,
       "grid_tranches": 8,
       "band_pct": 20.0,
+      "ma20": 2183.67,
+      "below_ma20": false,
       "grid_main": "步长 2.5% · 8 份",
       "grid_sub": "区间 -20.0% ~ +20.0%",
       "tp_main": "网格每涨 2.5% 卖1份",
       "tp_sub": "破 +20.0% 停网 · 底仓持至 90% 破MA20",
-      "tp_cls": "tp-normal"
+      "tp_cls": "tp-normal",
+      "high_corr": []
     },
     {
       "index_code": "931152",
@@ -833,6 +1517,7 @@
       "sector": "医药医疗",
       "fund_code": "159992",
       "fund_name": "银华中证创新药产业ETF",
+      "etf_close": 0.798,
       "trade_date": "2026-12-10",
       "close": 1789.63,
       "bias_pct": -4.41,
@@ -846,11 +1531,30 @@
       "grid_step": 2.5,
       "grid_tranches": 8,
       "band_pct": 20.0,
+      "ma20": 1763.3,
+      "below_ma20": false,
       "grid_main": "步长 2.5% · 8 份",
       "grid_sub": "区间 -20.0% ~ +20.0%",
       "tp_main": "网格每涨 2.5% 卖1份",
       "tp_sub": "破 +20.0% 停网 · 底仓持至 90% 破MA20",
-      "tp_cls": "tp-normal"
+      "tp_cls": "tp-normal",
+      "high_corr": [
+        {
+          "code": "000913",
+          "name": "沪深300医药卫生",
+          "corr": 0.95
+        },
+        {
+          "code": "399989",
+          "name": "中证医疗",
+          "corr": 0.87
+        },
+        {
+          "code": "H30217",
+          "name": "中证全指医疗器械",
+          "corr": 0.8
+        }
+      ]
     },
     {
       "index_code": "H30171",
@@ -858,6 +1562,7 @@
       "sector": "周期基建",
       "fund_code": "159683",
       "fund_name": "华夏中证全指运输ETF",
+      "etf_close": 0.949,
       "trade_date": "2026-12-10",
       "close": 1524.87,
       "bias_pct": -2.39,
@@ -871,11 +1576,30 @@
       "grid_step": 2.5,
       "grid_tranches": 8,
       "band_pct": 20.0,
+      "ma20": 1515.2,
+      "below_ma20": false,
       "grid_main": "步长 2.5% · 8 份",
       "grid_sub": "区间 -20.0% ~ +20.0%",
       "tp_main": "网格每涨 2.5% 卖1份",
       "tp_sub": "破 +20.0% 停网 · 底仓持至 80% 分位",
-      "tp_cls": "tp-normal"
+      "tp_cls": "tp-normal",
+      "high_corr": [
+        {
+          "code": "399995",
+          "name": "中证基建工程",
+          "corr": 0.82
+        },
+        {
+          "code": "H30206",
+          "name": "中证全指通信设备",
+          "corr": 0.79
+        },
+        {
+          "code": "930633",
+          "name": "中证旅游主题",
+          "corr": 0.77
+        }
+      ]
     },
     {
       "index_code": "930707",
@@ -883,6 +1607,7 @@
       "sector": "大消费",
       "fund_code": "159865",
       "fund_name": "国泰中证畜牧养殖ETF",
+      "etf_close": 0.544,
       "trade_date": "2026-12-10",
       "close": 1885.38,
       "bias_pct": -5.47,
@@ -896,11 +1621,14 @@
       "grid_step": 2.5,
       "grid_tranches": 8,
       "band_pct": 20.0,
+      "ma20": 1849.29,
+      "below_ma20": false,
       "grid_main": "步长 2.5% · 8 份",
       "grid_sub": "区间 -20.0% ~ +20.0%",
       "tp_main": "网格每涨 2.5% 卖1份",
       "tp_sub": "破 +20.0% 停网 · 底仓持至 80% 分位",
-      "tp_cls": "tp-normal"
+      "tp_cls": "tp-normal",
+      "high_corr": []
     },
     {
       "index_code": "000913",
@@ -908,6 +1636,7 @@
       "sector": "医药医疗",
       "fund_code": "512010",
       "fund_name": "易方达沪深300医药卫生ETF",
+      "etf_close": 0.388,
       "trade_date": "2026-12-10",
       "close": 8299.68,
       "bias_pct": 3.06,
@@ -921,11 +1650,40 @@
       "grid_step": 2.5,
       "grid_tranches": 8,
       "band_pct": 20.0,
+      "ma20": 8189.02,
+      "below_ma20": false,
       "grid_main": "步长 2.5% · 8 份",
       "grid_sub": "区间 -20.0% ~ +20.0%",
       "tp_main": "网格每涨 2.5% 卖1份",
       "tp_sub": "破 +20.0% 停网 · 底仓持至 80% 分位",
-      "tp_cls": "tp-normal"
+      "tp_cls": "tp-normal",
+      "high_corr": [
+        {
+          "code": "931152",
+          "name": "中证创新药产业",
+          "corr": 0.95
+        },
+        {
+          "code": "399989",
+          "name": "中证医疗",
+          "corr": 0.88
+        },
+        {
+          "code": "930641",
+          "name": "中证中药",
+          "corr": 0.86
+        },
+        {
+          "code": "H30217",
+          "name": "中证全指医疗器械",
+          "corr": 0.8
+        },
+        {
+          "code": "000932",
+          "name": "中证主要消费",
+          "corr": 0.76
+        }
+      ]
     },
     {
       "index_code": "399989",
@@ -933,6 +1691,7 @@
       "sector": "医药医疗",
       "fund_code": "512170",
       "fund_name": "华宝中证医疗ETF",
+      "etf_close": 0.338,
       "trade_date": "2026-12-10",
       "close": 6639.93,
       "bias_pct": -0.28,
@@ -946,11 +1705,30 @@
       "grid_step": 2.5,
       "grid_tranches": 8,
       "band_pct": 20.0,
+      "ma20": 6540.46,
+      "below_ma20": false,
       "grid_main": "步长 2.5% · 8 份",
       "grid_sub": "区间 -20.0% ~ +20.0%",
       "tp_main": "网格每涨 2.5% 卖1份",
       "tp_sub": "破 +20.0% 停网 · 底仓持至 90% 破MA20",
-      "tp_cls": "tp-normal"
+      "tp_cls": "tp-normal",
+      "high_corr": [
+        {
+          "code": "H30217",
+          "name": "中证全指医疗器械",
+          "corr": 0.93
+        },
+        {
+          "code": "000913",
+          "name": "沪深300医药卫生",
+          "corr": 0.88
+        },
+        {
+          "code": "931152",
+          "name": "中证创新药产业",
+          "corr": 0.87
+        }
+      ]
     },
     {
       "index_code": "000932",
@@ -958,6 +1736,7 @@
       "sector": "大消费",
       "fund_code": "159928",
       "fund_name": "汇添富中证主要消费ETF",
+      "etf_close": 0.749,
       "trade_date": "2026-12-10",
       "close": 14004.61,
       "bias_pct": 2.97,
@@ -971,11 +1750,20 @@
       "grid_step": 2.5,
       "grid_tranches": 8,
       "band_pct": 20.0,
+      "ma20": 13309.31,
+      "below_ma20": false,
       "grid_main": "步长 2.5% · 8 份",
       "grid_sub": "区间 -20.0% ~ +20.0%",
       "tp_main": "网格每涨 2.5% 卖1份",
       "tp_sub": "破 +20.0% 停网 · 底仓持至 90% 破MA20",
-      "tp_cls": "tp-normal"
+      "tp_cls": "tp-normal",
+      "high_corr": [
+        {
+          "code": "000913",
+          "name": "沪深300医药卫生",
+          "corr": 0.76
+        }
+      ]
     },
     {
       "index_code": "399986",
@@ -983,6 +1771,7 @@
       "sector": "大金融",
       "fund_code": "512800",
       "fund_name": "华宝中证银行ETF",
+      "etf_close": 0.901,
       "trade_date": "2026-12-10",
       "close": 8028.99,
       "bias_pct": 8.68,
@@ -996,11 +1785,14 @@
       "grid_step": 2.5,
       "grid_tranches": 8,
       "band_pct": 20.0,
+      "ma20": 8111.23,
+      "below_ma20": true,
       "grid_main": "步长 2.5% · 8 份",
       "grid_sub": "区间 -20.0% ~ +20.0%",
       "tp_main": "网格每涨 2.5% 卖1份",
       "tp_sub": "破 +20.0% 停网 · 底仓持至 90% 破MA20",
-      "tp_cls": "tp-normal"
+      "tp_cls": "tp-normal",
+      "high_corr": []
     }
   ]
 }
