@@ -362,7 +362,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         <h1>A股40核心行业指数 · 分位与网格执行看板</h1>
         <div class="meta" id="metaInfo"></div>
       </div>
-      <div class="meta">由 GitHub Actions 每日收盘后自动更新</div>
+      <div class="meta">由 GitHub Actions 每日收盘后自动更新</div><a href="./margin_grid.html" style="text-decoration:none;background:#0f172a;color:#fff;padding:7px 14px;border-radius:8px;font-size:13px;font-weight:600;">进入 4.5% 融资网格实操页 →</a>
     </header>
 
     <div class="summary-grid" id="summaryCards"></div>
