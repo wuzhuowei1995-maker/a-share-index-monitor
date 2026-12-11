@@ -439,7 +439,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         <h1>A股40核心行业指数 · 分位与网格执行看板</h1>
         <div class="meta" id="metaInfo"></div>
       </div>
-      <a class="nav-btn" href="./margin_grid.html" id="goGridBtn">
+      <a class="nav-btn" href="./margin_grid.html" id="goGridBtn"><a class="nav-btn" href="./us_index.html" style="background:#1d4ed8;">美股36行业看板 →</a>
         <span>进入网格实操指引页</span>
         <span class="nav-count" id="navAtrCount">0 只 ATR</span>
         <span>→</span>
