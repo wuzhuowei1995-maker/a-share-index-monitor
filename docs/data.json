@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-12 02:03:17",
+  "generated_at": "2026-12-12 03:03:12",
   "latest_trade_date": "2026-12-11",
   "items": [
     {
@@ -65,7 +65,7 @@
       "fund_name": "富国中证卫星产业ETF",
       "etf_close": 0.856,
       "trade_date": "2026-12-11",
-      "close": 670.98,
+      "close": 670.97,
       "bias_pct": -32.76,
       "pct": 0.5,
       "bottom_th": 5,
@@ -1440,7 +1440,7 @@
       "fund_name": "永赢中证全指医疗器械ETF",
       "etf_close": 0.437,
       "trade_date": "2026-12-11",
-      "close": 8674.35,
+      "close": 8674.34,
       "bias_pct": -6.39,
       "pct": 34.4,
       "bottom_th": 5,
