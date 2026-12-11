@@ -9,6 +9,11 @@ on:
     - cron: '30 22 * * 1-5'
   workflow_dispatch:
 
+# 防止多个任务同时推送 main 分支导致撞车（后来的自动排队）
+concurrency:
+  group: update-dashboards-main
+  cancel-in-progress: false
+
 permissions:
   contents: write
 
@@ -45,5 +50,6 @@ jobs:
             echo "No changes to commit."
           else
             git commit -m "chore: update A-share & US sector dashboards ($(TZ=Asia/Shanghai date +'%Y-%m-%d %H:%M'))"
-            git push
+            git pull --rebase origin main
+            git push origin main
           fi
