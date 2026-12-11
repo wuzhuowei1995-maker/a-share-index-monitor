@@ -17,7 +17,7 @@ os.makedirs(HISTORY_DIR, exist_ok=True)
 os.makedirs(DOCS_DIR, exist_ok=True)
 
 BJT = timezone(timedelta(hours=8))
-CORR_THRESHOLD = 0.75  # 近5年周度相关 >= 0.75 或 SPY大跌周相关 >= 0.75 均触发置灰与警告
+CORR_THRESHOLD = 0.75  # 近5年周度相关 >= 0.75 或 SPY大跌周相关 >= 0.75 触发撞车置灰
 
 
 def clean_ohlcv(df):
@@ -34,7 +34,6 @@ def clean_ohlcv(df):
 
 
 def update_single_us_etf(ticker):
-    """拉取/更新美股全历史前复权 OHLCV（自动对齐分红除权），失败时回退本地缓存"""
     csv_path = os.path.join(HISTORY_DIR, f"{ticker}.csv")
     old_df = pd.DataFrame(columns=["date", "open", "high", "low", "close", "volume"])
     if os.path.exists(csv_path):
@@ -62,7 +61,6 @@ def update_single_us_etf(ticker):
 
 
 def solve_target_price_for_bias(sum_249, bias_val):
-    """精确反解：当价格为多少美元时，bias250 恰好等于 bias_val"""
     factor = 1.0 + float(bias_val)
     denom = 250.0 - factor
     if denom <= 0 or sum_249 <= 0:
@@ -71,7 +69,6 @@ def solve_target_price_for_bias(sum_249, bias_val):
 
 
 def build_item_snapshot(ticker, name, level, sector, mode, bottom_th, top_th, top_rule, note, df):
-    """计算收盘静态指标 + 打包供前端盘中实时动态重算的极简滑动窗口参数"""
     df = df.copy()
     c = df["close"]
     v = df["volume"].replace(0, np.nan)
@@ -91,10 +88,7 @@ def build_item_snapshot(ticker, name, level, sector, mode, bottom_th, top_th, to
     if len(valid_bias) < 120:
         return None
 
-    # 101 点分位查找表（0%~100%），供前端盘中实时换算分位（精度 ±0.1%）
     bias_cdf = [round(float(x), 6) for x in np.percentile(valid_bias, np.linspace(0, 100, 101))]
-
-    # 历史低位区标记（<= 20% 分位），用于 R1(近60日) / R2(近90日) 实时判断
     b20_cutoff = float(np.percentile(valid_bias, 20.0))
     df["in_low20"] = df["bias250"] <= b20_cutoff
 
@@ -184,10 +178,6 @@ def build_item_snapshot(ticker, name, level, sector, mode, bottom_th, top_th, to
 
 
 def compute_hidden_crash_correlations(close_map, spy_series, name_map):
-    """
-    双保险相关性引擎（近5年周度 + SPY大跌周 <= -1%）：
-    满足 corr_5y >= 0.75 OR corr_down >= 0.75 即录入置灰与弹窗警告名单
-    """
     corr_peers = {t: [] for t in close_map}
     if len(close_map) < 2:
         return corr_peers, {}
@@ -242,7 +232,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>美股36细分行业 ETF · 动态底顶与隐形撞车监控</title>
+  <title>美股36行业 ETF · 极简买卖看板</title>
   <style>
     :root {
       --bg: #f8fafc;
@@ -257,13 +247,13 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
       background: var(--bg); color: var(--text);
     }
-    .container { max-width: 1520px; margin: 0 auto; }
+    .container { max-width: 1380px; margin: 0 auto; }
     header {
       display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
       gap: 12px; margin-bottom: 16px;
     }
-    h1 { margin: 0; font-size: 22px; font-weight: 700; letter-spacing: -0.02em; }
-    .meta { font-size: 13px; color: var(--muted); margin-top: 3px; }
+    h1 { margin: 0; font-size: 21px; font-weight: 700; }
+    .meta { font-size: 13px; color: var(--muted); margin-top: 4px; }
     .header-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
     .nav-link {
       text-decoration: none; font-size: 13px; font-weight: 600;
@@ -274,18 +264,17 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     .nav-link.active { background: #0f172a; color: #fff; border-color: #0f172a; }
 
     .btn-live {
-      display: inline-flex; align-items: center; gap: 6px;
       padding: 8px 15px; border-radius: 8px; border: none;
       background: #2563eb; color: #fff; font-size: 13px; font-weight: 700;
-      cursor: pointer; transition: background .15s;
+      cursor: pointer;
     }
     .btn-live:hover { background: #1d4ed8; }
     .btn-live:disabled { background: #94a3b8; cursor: wait; }
     .live-pill {
       display: inline-block; font-size: 11px; font-weight: 700;
-      padding: 2px 7px; border-radius: 999px; margin-left: 6px;
+      padding: 2px 8px; border-radius: 999px; margin-left: 6px;
     }
-    .pill-live { background: #dcfce7; color: #166534; border: 1px solid #86efac; }
+    .pill-live { background: #dcfce7; color: #166534; }
     .pill-close { background: #e2e8f0; color: #475569; }
 
     .summary-grid {
@@ -294,18 +283,16 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     }
     .stat-card {
       background: var(--card); border: 1px solid var(--border); border-radius: 10px;
-      padding: 11px 14px; cursor: pointer; transition: transform .12s, box-shadow .12s;
+      padding: 11px 14px; cursor: pointer; transition: transform .12s;
     }
-    .stat-card:hover { transform: translateY(-1px); box-shadow: 0 4px 12px rgba(15,23,42,0.06); }
+    .stat-card:hover { transform: translateY(-1px); }
     .stat-card.active { outline: 2px solid #2563eb; }
     .stat-label { font-size: 12px; color: var(--muted); margin-bottom: 3px; }
-    .stat-val { font-size: 23px; font-weight: 700; }
+    .stat-val { font-size: 23px; font-weight: 800; }
     .c-green { color: #15803d; }
     .c-yellow { color: #a16207; }
-    .c-lightred { color: #e11d48; }
-    .c-darkred { color: #991b1b; }
+    .c-darkred { color: #b91c1c; }
     .c-blue { color: #2563eb; }
-    .c-purple { color: #7c3aed; }
 
     .controls {
       display: flex; flex-wrap: wrap; gap: 10px; align-items: center;
@@ -315,118 +302,99 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       padding: 8px 11px; border: 1px solid var(--border); border-radius: 8px;
       background: #fff; font-size: 13px; color: var(--text);
     }
-    .controls input { min-width: 210px; }
+    .controls input { min-width: 190px; }
     .btn-clear {
       padding: 8px 12px; border: 1px solid #cbd5e1; border-radius: 8px;
       background: #fff; color: #475569; font-size: 12px; font-weight: 600; cursor: pointer;
     }
-    .btn-clear:hover { background: #f1f5f9; color: #0f172a; }
-    .legend {
-      margin-left: auto; display: flex; flex-wrap: wrap; gap: 8px; font-size: 12px; color: var(--muted);
+    .btn-clear:hover { background: #f1f5f9; }
+    .toggle-pro {
+      margin-left: auto; display: inline-flex; align-items: center; gap: 6px;
+      font-size: 12.5px; color: #475569; cursor: pointer; user-select: none;
+      padding: 6px 10px; background: #fff; border: 1px solid var(--border); border-radius: 8px;
     }
-    .dot { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 4px; vertical-align: middle; }
 
     .table-wrap {
       background: var(--card); border: 1px solid var(--border); border-radius: 12px;
       overflow-x: auto; box-shadow: 0 1px 3px rgba(15,23,42,0.04);
     }
-    table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+    table { width: 100%; border-collapse: collapse; font-size: 14px; }
     thead th {
       position: sticky; top: 0; background: #f1f5f9; color: #334155;
-      font-weight: 600; text-align: left; padding: 11px 10px;
+      font-weight: 600; text-align: left; padding: 11px 12px;
       border-bottom: 1px solid var(--border); white-space: nowrap;
       cursor: pointer; user-select: none; z-index: 2;
     }
     thead th:hover { background: #e2e8f0; }
-    tbody td { padding: 10px 10px; border-bottom: 1px solid #f1f5f9; vertical-align: middle; }
+    tbody td { padding: 12px 12px; border-bottom: 1px solid #f1f5f9; vertical-align: middle; }
     tbody tr:last-child td { border-bottom: none; }
 
-    /* 四档信号着色 */
-    tr.row-buy      { background-color: #dcfce7; }
+    /* 清爽底色：只突出真正要动手的绿/红，观望保持白底 */
+    tr.row-buy   { background-color: #dcfce7; }
     tr.row-buy:hover { background-color: #bbf7d0; }
-    tr.row-watch    { background-color: #fef9c3; }
-    tr.row-watch:hover { background-color: #fef08a; }
-    tr.row-warn     { background-color: #ffe4e6; }
-    tr.row-warn:hover { background-color: #fecdd3; }
-    tr.row-sell     { background-color: #fca5a5; }
-    tr.row-sell:hover { background-color: #f87171; }
+    tr.row-watch { background-color: #fefce8; }
+    tr.row-watch:hover { background-color: #fef9c3; }
+    tr.row-warn  { background-color: #fff1f2; }
+    tr.row-warn:hover { background-color: #ffe4e6; }
+    tr.row-sell  { background-color: #fecaca; }
+    tr.row-sell:hover { background-color: #fca5a5; }
     tr.row-normal:hover { background-color: #f8fafc; }
 
-    /* 强相关 & 隐形撞车 自动置灰 */
+    /* 强相关 / 隐形撞车 自动置灰 */
     tr.row-corr-dim {
       background-color: #f1f5f9 !important;
       color: #94a3b8 !important;
     }
-    tr.row-corr-dim .idx-name,
-    tr.row-corr-dim .pct-val,
-    tr.row-corr-dim .mono,
-    tr.row-corr-dim .cond-main,
-    tr.row-corr-dim .tp-normal,
-    tr.row-corr-dim .tp-warn,
-    tr.row-corr-dim .tp-alert,
-    tr.row-corr-dim .chg-up,
-    tr.row-corr-dim .chg-down {
-      color: #94a3b8 !important;
-    }
-    tr.row-corr-dim .badge, tr.row-corr-dim .mode-chip { opacity: 0.42; }
+    tr.row-corr-dim * { color: #94a3b8 !important; }
+    tr.row-corr-dim .status-pill { opacity: 0.4; }
+    tr.row-corr-dim .corr-tag { color: #c2410c !important; }
+    tr.row-corr-dim .corr-tag-hidden { color: #991b1b !important; }
     tr.row-selected { box-shadow: inset 4px 0 0 #2563eb; }
 
-    .chk-cell { text-align: center; width: 58px; }
-    .us-chk { width: 18px; height: 18px; cursor: pointer; accent-color: #2563eb; vertical-align: middle; }
+    .chk-cell { text-align: center; width: 56px; }
+    .us-chk { width: 18px; height: 18px; cursor: pointer; accent-color: #2563eb; }
 
     .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-weight: 700; }
     .copyable { cursor: pointer; padding: 2px 6px; border-radius: 5px; background: rgba(15,23,42,0.06); }
     .copyable:hover { background: rgba(37,99,235,0.14); }
 
     /* 红涨绿跌 */
-    .chg-up { color: #dc2626; font-weight: 700; font-size: 12px; }
-    .chg-down { color: #15803d; font-weight: 700; font-size: 12px; }
-    .chg-flat { color: #64748b; font-weight: 600; font-size: 12px; }
+    .chg-up { color: #dc2626; font-weight: 700; font-size: 12.5px; }
+    .chg-down { color: #15803d; font-weight: 700; font-size: 12.5px; }
+    .chg-flat { color: #64748b; font-size: 12.5px; }
 
-    .idx-name { font-weight: 700; color: #0f172a; }
-    .sub-meta { font-size: 12px; color: #475569; margin-top: 2px; line-height: 1.45; }
-    .pct-val { font-size: 15px; font-weight: 800; }
+    .name-main { font-weight: 700; font-size: 14.5px; color: #0f172a; }
+    .sub-txt { font-size: 12px; color: #64748b; margin-top: 3px; }
+    .pro-line {
+      display: none; font-size: 11.5px; color: #475569; margin-top: 4px;
+      padding-top: 4px; border-top: 1px dashed #cbd5e1;
+    }
+    body.show-pro .pro-line { display: block; }
 
-    .badge {
-      display: inline-block; font-size: 11px; font-weight: 700;
-      padding: 2px 7px; border-radius: 999px; margin-left: 5px; white-space: nowrap;
+    .pct-big { font-size: 16px; font-weight: 800; }
+    .status-pill {
+      display: inline-block; font-size: 12px; font-weight: 700;
+      padding: 3px 9px; border-radius: 999px; white-space: nowrap;
     }
-    .b-buy    { background: #15803d; color: #fff; }
-    .b-watch  { background: #ca8a04; color: #fff; }
-    .b-warn   { background: #f43f5e; color: #fff; }
-    .b-sell   { background: #991b1b; color: #fff; }
-    .b-normal { background: #e2e8f0; color: #475569; }
+    .sp-buy    { background: #15803d; color: #fff; }
+    .sp-watch  { background: #ca8a04; color: #fff; }
+    .sp-warn   { background: #e11d48; color: #fff; }
+    .sp-sell   { background: #991b1b; color: #fff; }
+    .sp-normal { background: #e2e8f0; color: #475569; }
 
-    .mode-chip {
-      display: inline-block; font-size: 11px; font-weight: 700;
-      padding: 1px 6px; border-radius: 4px; margin-right: 4px; white-space: nowrap;
-    }
-    .mc-left   { background: #dbeafe; color: #1e40af; }
-    .mc-right  { background: #f3e8ff; color: #6b21a8; }
-    .mc-hybrid { background: #ffedd5; color: #9a3412; }
+    .action-main { font-weight: 700; font-size: 14px; color: #0f172a; }
+    .action-buy  { font-weight: 800; font-size: 14px; color: #15803d; }
+    .action-warn { font-weight: 700; font-size: 14px; color: #b45309; }
+    .action-sell { font-weight: 800; font-size: 14px; color: #991b1b; }
 
-    .corr-warn-tag {
-      display: inline-block; margin-top: 4px; font-size: 11px; font-weight: 700;
-      padding: 2px 7px; border-radius: 5px; background: #fff7ed;
-      border: 1px solid #fb923c; color: #c2410c; white-space: nowrap;
+    .corr-tag {
+      display: inline-block; margin-top: 4px; font-size: 11.5px; font-weight: 700;
+      padding: 2px 7px; border-radius: 5px; background: #fff7ed; border: 1px solid #fb923c; color: #c2410c;
     }
-    .corr-hidden-tag {
-      display: inline-block; margin-top: 4px; font-size: 11px; font-weight: 700;
-      padding: 2px 7px; border-radius: 5px; background: #fef2f2;
-      border: 1px solid #f87171; color: #991b1b; white-space: nowrap;
+    .corr-tag-hidden {
+      display: inline-block; margin-top: 4px; font-size: 11.5px; font-weight: 700;
+      padding: 2px 7px; border-radius: 5px; background: #fef2f2; border: 1px solid #f87171; color: #991b1b;
     }
-    .corr-overlap-tag {
-      display: inline-block; margin-top: 4px; font-size: 11px; font-weight: 700;
-      padding: 2px 7px; border-radius: 5px; background: #fee2e2;
-      border: 1px solid #dc2626; color: #7f1d1d; white-space: nowrap;
-    }
-
-    .cond-main { font-weight: 700; color: #0f172a; }
-    .ok-tick { color: #15803d; font-weight: 700; }
-    .no-tick { color: #64748b; }
-    .tp-normal { font-weight: 600; color: #0f172a; }
-    .tp-warn   { font-weight: 700; color: #b45309; }
-    .tp-alert  { font-weight: 800; color: #991b1b; }
 
     .toast {
       position: fixed; bottom: 20px; right: 20px; background: #0f172a; color: #fff;
@@ -440,7 +408,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
   <div class="container">
     <header>
       <div>
-        <h1>美股36细分行业 ETF · 动态底顶与隐形撞车看板</h1>
+        <h1>美股36行业 ETF · 极简买卖看板</h1>
         <div class="meta" id="metaInfo"></div>
       </div>
       <div class="header-actions">
@@ -448,7 +416,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         <a class="nav-link" href="./margin_grid.html">网格实操</a>
         <a class="nav-link active" href="./us_index.html">美股36行业</a>
         <button class="btn-live" id="refreshLiveBtn" onclick="refreshIntradayQuotes()">
-          ⚡ 刷新盘中实时数据
+          ⚡ 刷新盘中实时价
         </button>
       </div>
     </header>
@@ -456,21 +424,13 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     <div class="summary-grid" id="summaryCards"></div>
 
     <div class="controls">
-      <input type="text" id="searchInput" placeholder="搜索代码 / 行业名 / 大类 / 战法..." />
+      <input type="text" id="searchInput" placeholder="搜索代码或行业名..." />
       <select id="sectorSelect"><option value="ALL">全部大类</option></select>
-      <select id="modeSelect">
-        <option value="ALL">全部战法（左侧 + 特殊右侧）</option>
-        <option value="LEFT">仅左侧分位标的（27只）</option>
-        <option value="SPECIAL">仅特殊右侧/双轨标的（9只）</option>
-      </select>
-      <button class="btn-clear" onclick="clearSelected()">清空已勾选持仓</button>
-      <div class="legend">
-        <span><i class="dot" style="background:#22c55e"></i>触发买点(左/右)</span>
-        <span><i class="dot" style="background:#eab308"></i>低位/右侧观察</span>
-        <span><i class="dot" style="background:#fb7185"></i>超80%预警</span>
-        <span><i class="dot" style="background:#991b1b"></i>触顶/止盈</span>
-        <span><i class="dot" style="background:#cbd5e1;border:1px solid #94a3b8"></i>5Y或大跌周≥0.75置灰</span>
-      </div>
+      <button class="btn-clear" onclick="clearSelected()">清空已选</button>
+      <label class="toggle-pro">
+        <input type="checkbox" id="proToggle" onchange="document.body.classList.toggle('show-pro', this.checked)" />
+        显示专业参数（均线/量比/策略说明）
+      </label>
     </div>
 
     <div class="table-wrap">
@@ -478,12 +438,12 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         <thead>
           <tr>
             <th class="chk-cell" data-key="_selected">已选</th>
-            <th data-key="ticker">代码 ⇅</th>
-            <th data-key="name">名称与大类 ⇅</th>
-            <th data-key="live_close">最新价 / 涨跌 ⇅</th>
-            <th data-key="live_pct">当日分位 ⇅</th>
-            <th data-key="buy_priority">底部买入阈值（动态价/指标）⇅</th>
-            <th data-key="sell_priority">顶部卖出阈值（动态价/均线）⇅</th>
+            <th data-key="ticker">代码 / 行业 ⇅</th>
+            <th data-key="live_close">最新价 ⇅</th>
+            <th data-key="live_pct">历史分位 ⇅</th>
+            <th data-key="action_rank">今日指令 ⇅</th>
+            <th data-key="buy_rank">什么时候买（自动算价）⇅</th>
+            <th data-key="sell_rank">什么时候卖（自动算价）⇅</th>
           </tr>
         </thead>
         <tbody id="tableBody"></tbody>
@@ -497,7 +457,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     const US_SEL_KEY = "selected_us_sectors_v1";
 
     let currentFilter = "ALL";
-    let sortKey = "live_pct";
+    let sortKey = "action_rank";
     let sortAsc = true;
     let liveModeText = "盘后最新收盘价";
     let liveQuotesMap = {};
@@ -545,8 +505,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       const pLo = Math.max(0, pHi - 1);
       const vLo = cdf[pLo], vHi = cdf[pHi];
       if (vHi === vLo) return pHi;
-      const frac = (biasVal - vLo) / (vHi - vLo);
-      return Math.round((pLo + frac) * 10) / 10;
+      return Math.round((pLo + (biasVal - vLo) / (vHi - vLo)) * 10) / 10;
     }
 
     function solveTargetPrice(sum249, biasVal) {
@@ -556,7 +515,6 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       return (f * sum249) / denom;
     }
 
-    // 美股盘中成交量按已开盘分钟数线性折算全日预测成交量（美东 09:30~16:00 = 390分钟）
     function projectUsIntradayVol(rawVol, tsStr) {
       if (!rawVol || rawVol <= 0) return 0;
       if (!tsStr || tsStr.length < 16) return rawVol;
@@ -566,16 +524,12 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       const mm = parseInt(parts[1], 10);
       if (isNaN(hh) || isNaN(mm)) return rawVol;
       const mins = hh * 60 + mm;
-      const openM = 9 * 60 + 30;
-      const closeM = 16 * 60;
-      if (mins > openM && mins < closeM) {
-        const elapsed = Math.max(15, mins - openM);
-        return rawVol * (390.0 / elapsed);
+      if (mins > 570 && mins < 960) {
+        return rawVol * (390.0 / Math.max(15, mins - 570));
       }
       return rawVol;
     }
 
-    // 核心动态计算引擎：盘后收盘与盘中实时共用同一套无误差重算逻辑
     function evaluateItem(raw) {
       const q = liveQuotesMap[raw.ticker];
       const ctx = raw.live_ctx;
@@ -588,8 +542,6 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       let ma250 = raw.ma250;
       let bbUpper = raw.bb_upper;
       let volRatio = raw.vol_ratio;
-      let prevClose = raw.prev_close;
-      let prevMa60 = raw.prev_ma60;
       let ma20Ref5 = raw.ma20_5d_ago;
       let hadLow60 = raw.had_low20_60d;
       let hadLow90 = raw.had_low20_90d;
@@ -615,8 +567,6 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
           ma60 = (ctx.sum_60 - ctx.close_t60 + px) / 60.0;
           ma50 = (ctx.sum_50 - ctx.close_t50 + px) / 50.0;
           arr20 = ctx.last_20_closes.slice(1).concat([px]);
-          prevClose = raw.close;
-          prevMa60 = raw.ma60;
           ma20Ref5 = raw.ma20_4d_ago;
           if (estVol > 0) {
             const v5 = (ctx.vol_sum_5 - ctx.vol_t5 + estVol) / 5.0;
@@ -639,7 +589,6 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         ma20 = arr20.reduce((a, b) => a + b, 0) / 20.0;
         const var20 = arr20.reduce((a, b) => a + Math.pow(b - ma20, 2), 0) / 19.0;
         bbUpper = ma20 + 2.0 * Math.sqrt(Math.max(0, var20));
-
         biasDec = (px - ma250) / ma250;
         pct = calcPctFromCdf(biasDec, ctx.bias_cdf);
 
@@ -655,82 +604,124 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       const aboveMa20 = px > ma20;
       const ma20Up = ma20 > ma20Ref5;
       const aboveMa60 = px > ma60;
-      const crossedMa60Today = (px > ma60) && (prevClose <= prevMa60);
       const aboveMa250 = px > ma250;
       const aboveBbUp = px > bbUpper;
       const vol110 = volRatio >= 1.10;
       const vol115 = volRatio >= 1.15;
       const vol120 = volRatio >= 1.20;
 
+      const leftHit = pct <= raw.bottom_th;
       const r1Hit = hadLow60 && aboveMa20 && ma20Up && vol115;
       const r2Hit = hadLow90 && aboveMa60 && vol110;
       const r3Hit = aboveMa250 && aboveBbUp && vol120;
-      const leftHit = pct <= raw.bottom_th;
 
+      const distText = (target) => {
+        if (!target || target <= 0) return "";
+        const d = (target / px - 1.0) * 100.0;
+        return d < 0 ? `还需再跌 ${Math.abs(d).toFixed(1)}%` : `还需上涨 ${d.toFixed(1)}%`;
+      };
+
+      // ==================== 一、大白话「什么时候买」 ====================
       let buyTriggered = false;
       let buyWatching = false;
       let buyMain = "";
       let buySub = "";
-      let modeBadge = "";
-
-      const distStr = (target) => {
-        if (!target || target <= 0) return "";
-        const d = (target / px - 1.0) * 100.0;
-        return `${d >= 0 ? '+' : ''}${d.toFixed(1)}%`;
-      };
-      const chk = (ok, txt) => `<span class="${ok ? 'ok-tick' : 'no-tick'}">${ok ? '✓' : '✗'}${txt}</span>`;
+      let buyCls = "action-main";
 
       if (raw.mode === "LEFT") {
-        modeBadge = `<span class="mode-chip mc-left">左侧B${raw.bottom_th}</span>`;
         buyTriggered = leftHit;
         buyWatching = (!leftHit && pct <= Math.min(25, raw.bottom_th + 5));
-        buyMain = leftHit
-          ? `★ 触发左侧买点（≤${raw.bottom_th}%）`
-          : `目标 ≤${raw.bottom_th}%（≈$${botPrice.toFixed(2)}）`;
-        buySub = leftHit
-          ? `已低于触发价 $${botPrice.toFixed(2)} · 建议分批建仓`
-          : `距触发价 ${distStr(botPrice)} · 参考步长 ${raw.grid_step.toFixed(1)}%`;
+        if (leftHit) {
+          buyMain = `已跌到位，可分批买`;
+          buySub = `已低于目标价 $${botPrice.toFixed(2)}（买点分位 ≤${raw.bottom_th}%）`;
+          buyCls = "action-buy";
+        } else {
+          buyMain = `跌到 $${botPrice.toFixed(2)} 再买`;
+          buySub = `${distText(botPrice)}（目标 ≤${raw.bottom_th}% 分位）`;
+        }
       } else if (raw.mode === "R1") {
-        modeBadge = `<span class="mode-chip mc-right">低位右侧R1</span>`;
         buyTriggered = r1Hit;
         buyWatching = (!r1Hit && hadLow60);
-        buyMain = r1Hit ? `★ 触发 R1 企稳放量买点` : `等低位站上MA20($${ma20.toFixed(2)})+量比≥1.15`;
-        buySub = `${chk(hadLow60, '60日低位')} · ${chk(aboveMa20, `>MA20($${ma20.toFixed(2)})`)} · ${chk(ma20Up, 'MA20向上')} · ${chk(vol115, `量比${volRatio.toFixed(2)}`)}`;
+        if (r1Hit) {
+          buyMain = `已止跌放量，可买入`;
+          buySub = `已站稳 $${ma20.toFixed(2)} 且成交量达标`;
+          buyCls = "action-buy";
+        } else if (hadLow60 && aboveMa20) {
+          buyMain = `价格已到，等走稳放量买`;
+          buySub = `已过 $${ma20.toFixed(2)}，等成交量放大再下手`;
+          buyCls = "action-warn";
+        } else if (hadLow60) {
+          buyMain = `先别抄底，等涨破 $${ma20.toFixed(2)} 买`;
+          buySub = `已在低位区，等放量涨回该价位才安全`;
+        } else {
+          buyMain = `暂不买，等先跌进低位`;
+          buySub = `当前位置偏高，不追`;
+        }
       } else if (raw.mode === "R2") {
-        modeBadge = `<span class="mode-chip mc-right">低位右侧R2</span>`;
         buyTriggered = r2Hit;
         buyWatching = (!r2Hit && hadLow90);
-        buyMain = r2Hit
-          ? (crossedMa60Today ? `★ 今日放量突破MA60` : `★ 满足 R2 低位站上MA60`)
-          : `禁盲接 · 等低位站上MA60($${ma60.toFixed(2)})+量比≥1.10`;
-        buySub = `${chk(hadLow90, '90日低位')} · ${chk(aboveMa60, `>MA60($${ma60.toFixed(2)})`)} · ${chk(vol110, `量比${volRatio.toFixed(2)}`)}`;
+        if (r2Hit) {
+          buyMain = `已突破放量，可买入`;
+          buySub = `已放量站上 $${ma60.toFixed(2)}，底部确认`;
+          buyCls = "action-buy";
+        } else if (hadLow90 && aboveMa60) {
+          buyMain = `价格已过，只差放量就买`;
+          buySub = `已站上 $${ma60.toFixed(2)}，目前成交量还不够`;
+          buyCls = "action-warn";
+        } else if (hadLow90) {
+          buyMain = `严禁抄底，等涨破 $${ma60.toFixed(2)} 买`;
+          buySub = `${distText(ma60)}，且需成交量放大才买`;
+        } else {
+          buyMain = `暂不买，等跌进低位再看`;
+          buySub = `当前未在低位区`;
+        }
       } else if (raw.mode === "R3") {
-        modeBadge = `<span class="mode-chip mc-right">纯右侧R3</span>`;
         buyTriggered = r3Hit;
         buyWatching = (!r3Hit && aboveMa250 && px >= bbUpper * 0.97);
-        buyMain = r3Hit ? `★ 触发 R3 趋势放量突破` : `年线上($${ma250.toFixed(2)})破布林上轨($${bbUpper.toFixed(2)})`;
-        buySub = `${chk(aboveMa250, `>MA250($${ma250.toFixed(2)})`)} · ${chk(aboveBbUp, `>BB上($${bbUpper.toFixed(2)})`)} · ${chk(vol120, `量比${volRatio.toFixed(2)}`)}`;
+        if (r3Hit) {
+          buyMain = `强势放量突破，可追涨`;
+          buySub = `站稳年线且放量冲破 $${bbUpper.toFixed(2)}`;
+          buyCls = "action-buy";
+        } else {
+          buyMain = `不抄底，等放量突破 $${bbUpper.toFixed(2)} 追`;
+          buySub = `${distText(bbUpper)}（只做上涨趋势，跌了不接）`;
+        }
       } else if (raw.mode === "LEFT_OR_R2") {
-        modeBadge = `<span class="mode-chip mc-hybrid">双轨 B${raw.bottom_th}/R2</span>`;
         buyTriggered = leftHit || r2Hit;
         buyWatching = (!buyTriggered && (pct <= 15 || hadLow90));
-        buyMain = leftHit
-          ? `★ 触发左侧B${raw.bottom_th}买点`
-          : (r2Hit ? `★ 触发 R2 放量站上MA60` : `左≤${raw.bottom_th}%($${botPrice.toFixed(2)}) 或 右R2($${ma60.toFixed(2)})`);
-        buySub = `${chk(leftHit, `左B${raw.bottom_th}`)} ｜ ${chk(hadLow90, '90日低位')} ${chk(aboveMa60, `>MA60`)} ${chk(vol110, `量${volRatio.toFixed(2)}`)}`;
+        if (leftHit) {
+          buyMain = `已跌到位，可分批买`;
+          buySub = `低于目标价 $${botPrice.toFixed(2)}`;
+          buyCls = "action-buy";
+        } else if (r2Hit) {
+          buyMain = `已放量转强，可买入`;
+          buySub = `站上 $${ma60.toFixed(2)} 且放量`;
+          buyCls = "action-buy";
+        } else {
+          buyMain = `跌到 $${botPrice.toFixed(2)} 买，或涨破 $${ma60.toFixed(2)} 买`;
+          buySub = `两边满足任意一个再动手`;
+        }
       } else if (raw.mode === "R3_OR_BOUNCE") {
-        modeBadge = `<span class="mode-chip mc-hybrid">R3为主/B10反抽</span>`;
         buyTriggered = r3Hit || leftHit;
         buyWatching = (!buyTriggered && ((aboveMa250 && px >= bbUpper * 0.97) || pct <= 15));
-        buyMain = r3Hit
-          ? `★ 触发 R3 右侧主升突破`
-          : (leftHit ? `⚡ 触B${raw.bottom_th}(仅博1-3M快反抽)` : `R3破BB上($${bbUpper.toFixed(2)}) 或 B${raw.bottom_th}($${botPrice.toFixed(2)})快反抽`);
-        buySub = `${chk(aboveMa250, `>MA250($${ma250.toFixed(2)})`)} · ${chk(aboveBbUp, `>BB上`)} · ${chk(vol120, `量${volRatio.toFixed(2)}`)}`;
+        if (r3Hit) {
+          buyMain = `强势放量突破，可追涨`;
+          buySub = `已放量突破 $${bbUpper.toFixed(2)}`;
+          buyCls = "action-buy";
+        } else if (leftHit) {
+          buyMain = `跌到位（仅做短反弹）`;
+          buySub = `赚 10%~15% 就快跑，别长拿`;
+          buyCls = "action-warn";
+        } else {
+          buyMain = `涨破 $${bbUpper.toFixed(2)} 追，或跌到 $${botPrice.toFixed(2)} 做短反弹`;
+          buySub = `中间价位直接观望`;
+        }
       }
 
-      let sellCls = "tp-normal";
+      // ==================== 二、大白话「什么时候卖」（未到高位极简隐藏均线） ====================
       let sellMain = "";
       let sellSub = "";
+      let sellCls = "action-main";
       let sellTriggered = false;
 
       const belowMa20 = px < ma20;
@@ -738,84 +729,65 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       const inTop = pct >= raw.top_th;
       const inWarn80 = pct >= 80.0;
 
-      if (raw.top_rule === "LEFT_SELL") {
-        if (inTop) {
-          sellTriggered = true; sellCls = "tp-alert";
-          sellMain = `★ 触${raw.top_th}%真左侧顶 · 直接止盈`;
-          sellSub = `当前 ${pct.toFixed(1)}% ≥ ${raw.top_th}%（T90后回撤率86%）`;
-        } else if (inWarn80) {
-          sellCls = "tp-warn";
-          sellMain = `超80%警惕 · 接近${raw.top_th}%左侧顶`;
-          sellSub = `目标止盈价 ≈ $${topPrice.toFixed(2)}（距现价 ${distStr(topPrice)}）`;
-        } else {
-          sellMain = `≥${raw.top_th}% 左侧直接止盈（≈$${topPrice.toFixed(2)}）`;
-          sellSub = `唯一左侧顶标的 · 距顶 ${distStr(topPrice)}`;
-        }
-      } else if (raw.top_rule === "MA50") {
-        if (inTop) {
+      if (inTop) {
+        if (raw.top_rule === "LEFT_SELL") {
+          sellTriggered = true;
+          sellMain = `立刻全部止盈`;
+          sellSub = `已达 ${raw.top_th}% 历史大顶，别贪心`;
+          sellCls = "action-sell";
+        } else if (raw.top_rule === "LEFT_REDUCE") {
+          sellTriggered = true;
+          sellMain = belowMa20 ? `已跌破保护价，清仓卖出` : `开始分批减仓`;
+          sellSub = belowMa20 ? `跌破 $${ma20.toFixed(2)}，落袋为安` : `剩余仓位跌破 $${ma20.toFixed(2)} 全卖`;
+          sellCls = "action-sell";
+        } else if (raw.top_rule === "MA50") {
           sellTriggered = belowMa50;
-          sellCls = belowMa50 ? "tp-alert" : "tp-warn";
-          sellMain = belowMa50 ? `★ 触顶且破MA50 · 执行止盈` : `动量持有 · 守MA50($${ma50.toFixed(2)})`;
-          sellSub = `当前 ${pct.toFixed(1)}% ≥ ${raw.top_th}% · 距MA50 ${distStr(ma50)}`;
-        } else if (inWarn80) {
-          sellCls = "tp-warn";
-          sellMain = `超80%动量区 · 严禁左侧清仓`;
-          sellSub = `达${raw.top_th}%($${topPrice.toFixed(2)})后守 MA50=$${ma50.toFixed(2)}`;
+          sellMain = belowMa50 ? `跌破 $${ma50.toFixed(2)}，执行止盈` : `高位先拿着，跌破 $${ma50.toFixed(2)} 再卖`;
+          sellSub = belowMa50 ? `趋势已破，卖出锁定利润` : `还在上涨趋势里，别急着卖飞`;
+          sellCls = belowMa50 ? "action-sell" : "action-warn";
         } else {
-          sellMain = `≥${raw.top_th}% 破MA50止盈（MA50=$${ma50.toFixed(2)}）`;
-          sellSub = `T${raw.top_th}≈$${topPrice.toFixed(2)}（强趋势防洗盘）`;
-        }
-      } else if (raw.top_rule === "LEFT_REDUCE") {
-        if (inTop) {
-          sellTriggered = true; sellCls = "tp-alert";
-          sellMain = belowMa20 ? `★ 触顶破MA20 · 清仓止盈` : `★ 触${raw.top_th}% · 左侧分批减仓`;
-          sellSub = `余仓守 MA20=$${ma20.toFixed(2)}（当前 ${pct.toFixed(1)}%）`;
-        } else if (inWarn80) {
-          sellCls = "tp-warn";
-          sellMain = `超80%预警 · 准备${raw.top_th}%减仓`;
-          sellSub = `T${raw.top_th}≈$${topPrice.toFixed(2)} · 动态 MA20=$${ma20.toFixed(2)}`;
-        } else {
-          sellMain = `≥${raw.top_th}% 分批减仓 / 破MA20清`;
-          sellSub = `T${raw.top_th}≈$${topPrice.toFixed(2)} · 动态 MA20=$${ma20.toFixed(2)}`;
-        }
-      } else if (raw.top_rule === "SWING_6M") {
-        if (inTop) {
           sellTriggered = belowMa20;
-          sellCls = belowMa20 ? "tp-alert" : "tp-warn";
-          sellMain = belowMa20 ? `★ 触顶破MA20 · 波段兑现` : `高位波段 · 紧守MA20($${ma20.toFixed(2)})`;
-          sellSub = `能源短周期不跨年 · 持仓满3-6M同步兑现`;
-        } else if (inWarn80) {
-          sellCls = "tp-warn";
-          sellMain = `超80%波段止盈区 · 守MA20($${ma20.toFixed(2)})`;
-          sellSub = `勿恋战12M · T${raw.top_th}≈$${topPrice.toFixed(2)}`;
-        } else {
-          sellMain = `3-6M波段止盈 / ≥${raw.top_th}%破MA20`;
-          sellSub = `动态 MA20=$${ma20.toFixed(2)} · T${raw.top_th}≈$${topPrice.toFixed(2)}`;
+          sellMain = belowMa20 ? `跌破 $${ma20.toFixed(2)}，执行止盈` : `高位先拿着，跌破 $${ma20.toFixed(2)} 再卖`;
+          sellSub = belowMa20 ? `高位转弱，卖出锁定利润` : `目前趋势未破，盯紧这个保护价`;
+          sellCls = belowMa20 ? "action-sell" : "action-warn";
         }
+      } else if (inWarn80) {
+        sellMain = `进入高位，准备止盈`;
+        sellSub = `涨到 $${topPrice.toFixed(2)} 以上开始盯卖出，现在别追高`;
+        sellCls = "action-warn";
       } else {
-        const strongTag = raw.top_rule === "MA20_STRONG" ? "强警报" : "动量";
-        if (inTop) {
-          sellTriggered = belowMa20;
-          sellCls = belowMa20 ? "tp-alert" : "tp-warn";
-          sellMain = belowMa20 ? `★ 触顶破MA20 · 执行止盈` : `${strongTag}持有 · 守MA20($${ma20.toFixed(2)})`;
-          sellSub = `当前 ${pct.toFixed(1)}% ≥ ${raw.top_th}% · 距MA20 ${distStr(ma20)}`;
-        } else if (inWarn80) {
-          sellCls = "tp-warn";
-          sellMain = `超80%${strongTag} · 勿追高`;
-          sellSub = `达${raw.top_th}%($${topPrice.toFixed(2)})后守 MA20=$${ma20.toFixed(2)}`;
+        if (raw.top_rule === "LEFT_SELL") {
+          sellMain = `涨到 $${topPrice.toFixed(2)} 直接卖`;
+          sellSub = `到高位不恋战`;
+        } else if (raw.top_rule === "SWING_6M") {
+          sellMain = `买入后拿 3-6 个月就卖`;
+          sellSub = `能源行情短，或涨到 $${topPrice.toFixed(2)} 卖`;
         } else {
-          sellMain = `≥${raw.top_th}% 破MA20止盈（MA20=$${ma20.toFixed(2)}）`;
-          sellSub = `T${raw.top_th}≈$${topPrice.toFixed(2)}（距现价 ${distStr(topPrice)}）`;
+          sellMain = `涨到 $${topPrice.toFixed(2)} 以上再考虑卖`;
+          sellSub = `离高位还远，安心等`;
         }
       }
 
+      // ==================== 三、综合「今日指令」与排序权重 ====================
       let rowLevel = "normal";
-      let badgeLabel = "中性观望";
-      if (sellTriggered) { rowLevel = "sell"; badgeLabel = "执行止盈"; }
-      else if (inTop) { rowLevel = "sell"; badgeLabel = "触顶警报"; }
-      else if (inWarn80) { rowLevel = "warn"; badgeLabel = "超80%预警"; }
-      else if (buyTriggered) { rowLevel = "buy"; badgeLabel = raw.mode === "LEFT" ? "触发底买" : "触发右买"; }
-      else if (buyWatching) { rowLevel = "watch"; badgeLabel = raw.mode === "LEFT" ? "接近低位" : "右侧观察"; }
+      let pillCls = "sp-normal";
+      let statusText = "观望";
+      let actionRank = 4;
+
+      if (sellTriggered) {
+        rowLevel = "sell"; pillCls = "sp-sell"; statusText = "🔴 立刻卖出"; actionRank = 0;
+      } else if (inTop) {
+        rowLevel = "sell"; pillCls = "sp-sell"; statusText = "🔴 高位盯卖"; actionRank = 1;
+      } else if (buyTriggered) {
+        rowLevel = "buy"; pillCls = "sp-buy"; statusText = "🟢 可以买入"; actionRank = 2;
+      } else if (inWarn80) {
+        rowLevel = "warn"; pillCls = "sp-warn"; statusText = "🟠 高位预警"; actionRank = 3;
+      } else if (buyWatching) {
+        rowLevel = "watch"; pillCls = "sp-watch"; statusText = "🟡 快到了"; actionRank = 3.5;
+      }
+
+      const proDetail =
+        `策略:${raw.mode} | MA20=$${ma20.toFixed(2)} · MA50=$${ma50.toFixed(2)} · MA60=$${ma60.toFixed(2)} · MA250=$${ma250.toFixed(2)} · 布林上=$${bbUpper.toFixed(2)} · 量比=${volRatio.toFixed(2)} | ${raw.note}`;
 
       return {
         ...raw,
@@ -824,19 +796,19 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         live_close: px,
         live_chg_pct: chgPct,
         live_pct: pct,
-        live_bias_pct: biasDec * 100.0,
-        live_ma250: ma250,
-        live_vol_ratio: volRatio,
-        mode_badge: modeBadge,
         buy_main: buyMain,
         buy_sub: buySub,
-        sell_cls: sellCls,
+        buy_cls: buyCls,
         sell_main: sellMain,
         sell_sub: sellSub,
+        sell_cls: sellCls,
         row_level: rowLevel,
-        badge_label: badgeLabel,
-        buy_priority: buyTriggered ? 0 : (buyWatching ? 1 : 2),
-        sell_priority: sellTriggered ? 0 : (inTop ? 1 : (inWarn80 ? 2 : 3)),
+        pill_cls: pillCls,
+        status_text: statusText,
+        action_rank: actionRank,
+        buy_rank: buyTriggered ? 0 : (buyWatching ? 1 : 2),
+        sell_rank: sellTriggered ? 0 : (inTop ? 1 : (inWarn80 ? 2 : 3)),
+        pro_detail: proDetail,
       };
     }
 
@@ -852,13 +824,15 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         const conflicts = getConflicts(item);
         if (conflicts.length > 0) {
           const lines = conflicts.map(c => {
-            const tag = c.is_hidden ? "【隐形撞车！大跌周飙升】" : "【常态强相关】";
-            return `• ${c.code} ${c.name}：5年相关 ${c.corr_5y.toFixed(2)} ｜ SPY大跌周 ${c.corr_down.toFixed(2)} ${tag}`;
+            const reason = c.is_hidden
+              ? `平时看似无关(${c.corr_5y.toFixed(2)})，但大盘暴跌时会一起崩(${c.corr_down.toFixed(2)})`
+              : `走势高度同步（相关性 ${c.corr_5y.toFixed(2)}）`;
+            return `• 和已选的「${c.code} ${c.name}」撞车：${reason}`;
           }).join("\n");
           const ok = window.confirm(
-            `⚠️ 高相关性 / 隐形撞车风险警告\n\n` +
-            `「${item.ticker} ${item.name}」与你已选标的触犯 ≥ 0.75 红线：\n${lines}\n\n` +
-            `暴跌时易同步杀跌抽干资金。\n确定仍要强行勾选吗？`
+            `⚠️ 撞车提醒\n\n` +
+            `「${item.ticker} ${item.name}」和你的已选标的会同涨同跌：\n${lines}\n\n` +
+            `一起买等于重仓同一个风险，确定还要选吗？`
           );
           if (!ok) {
             el.checked = false;
@@ -866,7 +840,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
           }
         }
         selectedSet.add(ticker);
-        showToast(`已勾选 ${ticker} ${item.name}，高相关/隐形撞车标的已自动置灰`);
+        showToast(`已勾选 ${item.name}，同涨同跌的标的已自动变灰`);
       } else {
         selectedSet.delete(ticker);
       }
@@ -876,18 +850,16 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
 
     function clearSelected() {
       if (selectedSet.size === 0) return;
-      if (!window.confirm(`确定清空已勾选的 ${selectedSet.size} 只美股标的吗？`)) return;
       selectedSet.clear();
       saveSelected();
       renderAll();
-      showToast("已清空全部勾选");
+      showToast("已清空勾选");
     }
 
-    // 手动一键拉取美股盘中实时行情（动态 script 标签直连腾讯美股接口，免 CORS、免 Key）
     function refreshIntradayQuotes() {
       const btn = document.getElementById("refreshLiveBtn");
       btn.disabled = true;
-      btn.textContent = "⏳ 正在刷新实时盘口...";
+      btn.textContent = "⏳ 正在拉取最新价...";
 
       const tickers = PAYLOAD.items.map(x => x.ticker);
       const qCodes = tickers.map(t => `us${t}`).join(",");
@@ -900,19 +872,19 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         if (finished) return;
         finished = true;
         btn.disabled = false;
-        btn.textContent = "⚡ 刷新盘中实时数据";
+        btn.textContent = "⚡ 刷新盘中实时价";
         if (script.parentNode) script.parentNode.removeChild(script);
         if (okCount > 0) {
           const nowStr = new Date().toLocaleTimeString("zh-CN", { hour12: false });
-          liveModeText = `盘中实时行情（${okCount}/${tickers.length}只 @ ${nowStr}）`;
+          liveModeText = `盘中实时价（已更新 ${okCount} 只 @ ${nowStr}）`;
           renderAll();
-          showToast(`实时刷新成功：${okCount} 只 ETF 分位与动态阈值已重算`);
+          showToast(`已刷新 ${okCount} 只 ETF 的最新价与买卖指令`);
         } else {
-          showToast(errMsg || "实时接口暂无响应，保留最新收盘数据");
+          showToast(errMsg || "暂时连不上实时行情，保留最新收盘价");
         }
       };
 
-      const timer = setTimeout(() => done(0, "实时接口超时，保留最新收盘数据"), 8000);
+      const timer = setTimeout(() => done(0, "连接超时，保留最新收盘价"), 8000);
 
       script.onload = () => {
         clearTimeout(timer);
@@ -946,7 +918,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
 
       script.onerror = () => {
         clearTimeout(timer);
-        done(0, "实时行情加载失败，请稍后重试");
+        done(0, "实时行情加载失败");
       };
 
       document.head.appendChild(script);
@@ -957,23 +929,21 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       const isLiveActive = Object.keys(liveQuotesMap).length > 0;
 
       document.getElementById("metaInfo").innerHTML =
-        `基准收盘日：${PAYLOAD.latest_trade_date} ｜ 盘后构建：${PAYLOAD.generated_at}（北京）｜ ` +
-        `数据源：<span class="live-pill ${isLiveActive ? 'pill-live' : 'pill-close'}">${liveModeText}</span>`;
+        `最新收盘：${PAYLOAD.latest_trade_date} ｜ 数据状态：<span class="live-pill ${isLiveActive ? 'pill-live' : 'pill-close'}">${liveModeText}</span>`;
 
-      const cnt = { ALL: evaluated.length, SELECTED: selectedSet.size, buy: 0, watch: 0, warn: 0, sell: 0, SPECIAL: 0 };
+      const cnt = { ALL: evaluated.length, buy: 0, watch: 0, sell: 0, SELECTED: selectedSet.size };
       evaluated.forEach(x => {
-        if (cnt[x.row_level] !== undefined) cnt[x.row_level]++;
-        if (x.mode !== "LEFT") cnt.SPECIAL++;
+        if (x.row_level === "buy") cnt.buy++;
+        else if (x.row_level === "watch") cnt.watch++;
+        else if (x.row_level === "sell" || x.row_level === "warn") cnt.sell++;
       });
 
       const cards = [
-        { k: "ALL", label: "全部监控行业", val: cnt.ALL, cls: "" },
-        { k: "SELECTED", label: "已勾选(撞车查重)", val: cnt.SELECTED, cls: "c-blue" },
-        { k: "buy", label: "触发买点(左/右)", val: cnt.buy, cls: "c-green" },
-        { k: "watch", label: "低位/右侧观察", val: cnt.watch, cls: "c-yellow" },
-        { k: "warn", label: "超80%预警", val: cnt.warn, cls: "c-lightred" },
-        { k: "sell", label: "触顶 / 执行止盈", val: cnt.sell, cls: "c-darkred" },
-        { k: "SPECIAL", label: "特殊右侧/双轨", val: cnt.SPECIAL, cls: "c-purple" },
+        { k: "ALL", label: "全部行业", val: cnt.ALL, cls: "" },
+        { k: "buy", label: "🟢 今天可以买", val: cnt.buy, cls: "c-green" },
+        { k: "watch", label: "🟡 快到买点了", val: cnt.watch, cls: "c-yellow" },
+        { k: "sell", label: "🔴 高位/该卖了", val: cnt.sell, cls: "c-darkred" },
+        { k: "SELECTED", label: "已勾选（防撞车）", val: cnt.SELECTED, cls: "c-blue" },
       ];
 
       const box = document.getElementById("summaryCards");
@@ -984,27 +954,20 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         </div>
       `).join("");
       box.querySelectorAll(".stat-card").forEach(el => {
-        el.onclick = () => {
-          currentFilter = el.dataset.filter;
-          renderAll();
-        };
+        el.onclick = () => { currentFilter = el.dataset.filter; renderAll(); };
       });
 
       const q = document.getElementById("searchInput").value.trim().toLowerCase();
       const sec = sectorSel.value;
-      const mFilter = document.getElementById("modeSelect").value;
 
       let rows = evaluated.filter(x => {
         if (currentFilter === "SELECTED") { if (!selectedSet.has(x.ticker)) return false; }
-        else if (currentFilter === "SPECIAL") { if (x.mode === "LEFT") return false; }
+        else if (currentFilter === "sell") { if (x.row_level !== "sell" && x.row_level !== "warn") return false; }
         else if (currentFilter !== "ALL" && x.row_level !== currentFilter) return false;
 
         if (sec !== "ALL" && x.sector !== sec) return false;
-        if (mFilter === "LEFT" && x.mode !== "LEFT") return false;
-        if (mFilter === "SPECIAL" && x.mode === "LEFT") return false;
-
         if (q) {
-          const hay = `${x.ticker} ${x.name} ${x.sector} ${x.mode} ${x.note} ${x.buy_main} ${x.sell_main}`.toLowerCase();
+          const hay = `${x.ticker} ${x.name} ${x.sector} ${x.buy_main} ${x.sell_main}`.toLowerCase();
           if (!hay.includes(q)) return false;
         }
         return true;
@@ -1018,6 +981,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
           return a.live_pct - b.live_pct;
         }
         const va = a[sortKey], vb = b[sortKey];
+        if (va === vb) return a.live_pct - b.live_pct;
         if (typeof va === "number" && typeof vb === "number") return sortAsc ? va - vb : vb - va;
         return sortAsc ? String(va).localeCompare(String(vb), "zh") : String(vb).localeCompare(String(va), "zh");
       });
@@ -1034,18 +998,17 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
 
         const chgCls = x.live_chg_pct > 0 ? "chg-up" : (x.live_chg_pct < 0 ? "chg-down" : "chg-flat");
         const chgStr = `${x.live_chg_pct > 0 ? '+' : ''}${x.live_chg_pct.toFixed(2)}%`;
-        const biasStr = `${x.live_bias_pct >= 0 ? '+' : ''}${x.live_bias_pct.toFixed(1)}%`;
 
         let corrHtml = "";
         if (conflicts.length > 0) {
-          const topC = conflicts[0];
+          const c = conflicts[0];
           const more = conflicts.length > 1 ? ` 等${conflicts.length}只` : "";
           if (isSel) {
-            corrHtml = `<div><span class="corr-overlap-tag">⚠️ 与已选「${topC.code}」重叠(5Y:${topC.corr_5y.toFixed(2)} / 跌周:${topC.corr_down.toFixed(2)})${more}</span></div>`;
-          } else if (topC.is_hidden) {
-            corrHtml = `<div><span class="corr-hidden-tag">隐形撞车置灰：${topC.code} ${topC.name}(大跌周${topC.corr_down.toFixed(2)}, 平时${topC.corr_5y.toFixed(2)})${more}</span></div>`;
+            corrHtml = `<div><span class="corr-tag-hidden">⚠️ 和已选的「${c.name}」撞车${more}</span></div>`;
+          } else if (c.is_hidden) {
+            corrHtml = `<div><span class="corr-tag-hidden">撞车置灰：暴跌时会和「${c.name}」一起跌${more}</span></div>`;
           } else {
-            corrHtml = `<div><span class="corr-warn-tag">强相关置灰：${topC.code} ${topC.name}(5Y:${topC.corr_5y.toFixed(2)} / 跌周:${topC.corr_down.toFixed(2)})${more}</span></div>`;
+            corrHtml = `<div><span class="corr-tag">撞车置灰：和「${c.name}」走势同步(${c.corr_5y.toFixed(2)})${more}</span></div>`;
           }
         }
 
@@ -1053,34 +1016,34 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
           <tr class="${trCls.join(' ')}">
             <td class="chk-cell">
               <input type="checkbox" class="us-chk" ${isSel ? "checked" : ""}
-                     onchange="toggleSelect('${x.ticker}', this)"
-                     title="${isDim ? '与已选标的强相关或大跌周隐形撞车，点击将弹出风险警告' : '勾选后自动置灰高相关及隐形撞车标的'}" />
+                     onchange="toggleSelect('${x.ticker}', this)" />
             </td>
             <td>
-              <span class="mono copyable" onclick="navigator.clipboard.writeText('${x.ticker}'); showToast('已复制 ${x.ticker}')">${x.ticker}</span>
-              <div class="sub-meta">${x.level} · ${x.years}年</div>
-            </td>
-            <td>
-              <div class="idx-name">${x.name}</div>
-              <div class="sub-meta">${x.sector}${x.spy_corr !== null ? ` · SPY相关 ${x.spy_corr.toFixed(2)}` : ''}${x.note ? ` · ${x.note}` : ''}</div>
+              <div>
+                <span class="mono copyable" onclick="navigator.clipboard.writeText('${x.ticker}'); showToast('已复制 ${x.ticker}')">${x.ticker}</span>
+                <span class="name-main" style="margin-left:6px">${x.name}</span>
+              </div>
+              <div class="sub-txt">${x.sector}</div>
               ${corrHtml}
+              <div class="pro-line">${x.pro_detail}</div>
             </td>
             <td>
-              <div class="mono">$${x.live_close.toFixed(2)} <span class="${chgCls}">${chgStr}</span></div>
-              <div class="sub-meta">${x.is_live ? `⚡实时 ${x.live_ts.slice(11,16)}` : `收盘 ${x.trade_date}`} · 偏离 ${biasStr}</div>
+              <div class="mono">$${x.live_close.toFixed(2)}</div>
+              <div class="${chgCls}">${chgStr} ${x.is_live ? '⚡实时' : ''}</div>
             </td>
             <td>
-              <span class="pct-val">${x.live_pct.toFixed(1)}%</span>
-              <span class="badge b-${x.row_level}">${x.badge_label}</span>
-              <div class="sub-meta">MA250=$${x.live_ma250.toFixed(2)} · 量比 ${x.live_vol_ratio.toFixed(2)}</div>
+              <div class="pct-big">${x.live_pct.toFixed(1)}%</div>
             </td>
             <td>
-              <div class="cond-main">${x.mode_badge}${x.buy_main}</div>
-              <div class="sub-meta">${x.buy_sub}</div>
+              <span class="status-pill ${x.pill_cls}">${x.status_text}</span>
+            </td>
+            <td>
+              <div class="${x.buy_cls}">${x.buy_main}</div>
+              <div class="sub-txt">${x.buy_sub}</div>
             </td>
             <td>
               <div class="${x.sell_cls}">${x.sell_main}</div>
-              <div class="sub-meta">${x.sell_sub}</div>
+              <div class="sub-txt">${x.sell_sub}</div>
             </td>
           </tr>
         `;
@@ -1091,13 +1054,12 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       th.onclick = () => {
         const k = th.dataset.key;
         if (sortKey === k) sortAsc = !sortAsc;
-        else { sortKey = k; sortAsc = (k === "live_pct" || k === "buy_priority" || k === "sell_priority" || k === "_selected"); }
+        else { sortKey = k; sortAsc = true; }
         renderAll();
       };
     });
     document.getElementById("searchInput").oninput = renderAll;
     sectorSel.onchange = renderAll;
-    document.getElementById("modeSelect").onchange = renderAll;
 
     renderAll();
   </script>
@@ -1112,7 +1074,6 @@ def main():
     close_map = {}
     name_map = {row[0]: row[1] for row in US_ETF_CONFIG}
 
-    print("正在拉取 SPY 基准日线（用于计算 SPY 大跌周隐形撞车相关性）...")
     spy_df = update_single_us_etf("SPY")
     spy_series = spy_df.set_index("date")["close"] if not spy_df.empty else None
 
@@ -1130,7 +1091,7 @@ def main():
         close_map[ticker] = df.set_index("date")["close"]
         latest_dates.append(snap["trade_date"])
         items.append(snap)
-        print(f"[OK] {ticker:5s} {name:10s} | {snap['trade_date']} | ${snap['close']:6.2f} | pct={snap['pct']:5.1f}% | {mode}")
+        print(f"[OK] {ticker:5s} {name:10s} | {snap['trade_date']} | ${snap['close']:6.2f} | pct={snap['pct']:5.1f}%")
 
     corr_peers, spy_corr_map = compute_hidden_crash_correlations(close_map, spy_series, name_map)
     for it in items:
@@ -1151,7 +1112,7 @@ def main():
     with open(os.path.join(DOCS_DIR, "us_index.html"), "w", encoding="utf-8") as f:
         f.write(html)
 
-    print(f"\n美股36行业动态看板生成完成：共 {len(items)} 只 -> {DOCS_DIR}/us_index.html")
+    print(f"\n极简版美股36行业看板生成完成：共 {len(items)} 只 -> {DOCS_DIR}/us_index.html")
 
 
 if __name__ == "__main__":
