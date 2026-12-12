@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-12 10:44:50",
+  "generated_at": "2026-12-12 14:03:50",
   "latest_trade_date": "2026-12-11",
   "items": [
     {
@@ -399,9 +399,9 @@
       "fund_name": "广发中证全指汽车指数A",
       "etf_close": null,
       "trade_date": "2026-12-11",
-      "close": 7306.03,
+      "close": 7306.02,
       "bias_pct": -25.56,
-      "pct": 3.1,
+      "pct": 3.0,
       "bottom_th": 1,
       "bottom_note": "",
       "top_th": 90,
