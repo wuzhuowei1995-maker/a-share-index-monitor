@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-14 21:09:29",
+  "generated_at": "2026-12-15 14:58:26",
   "latest_trade_date": "2026-12-14",
   "items": [
     {
@@ -11,7 +11,7 @@
       "bias_years": 13.0,
       "trade_date": "2026-12-14",
       "etf_close": 1.251,
-      "bias_pct": 48.5,
+      "bias_pct": 47.9,
       "fuse_pct": 80.0,
       "is_fused": false,
       "default_step_pct": 2.0,
