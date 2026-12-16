@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-17 03:36:14",
+  "generated_at": "2026-12-17 05:22:27",
   "latest_trade_date": "2026-12-16",
   "items": [
     {
@@ -399,7 +399,7 @@
       "fund_name": "华夏中证动漫游戏ETF",
       "etf_close": 0.917,
       "trade_date": "2026-12-16",
-      "close": 1334.6,
+      "close": 1334.59,
       "bias_pct": -24.98,
       "pct": 5.8,
       "bottom_th": 1,
@@ -411,7 +411,7 @@
       "grid_step": 3.5,
       "grid_tranches": 6,
       "band_pct": 21.0,
-      "ma20": 1327.86,
+      "ma20": 1327.85,
       "below_ma20": false,
       "grid_main": "步长 3.5% · 6 份",
       "grid_sub": "区间 -21.0% ~ +21.0%",
