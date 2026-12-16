@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-16 17:57:30",
+  "generated_at": "2026-12-17 03:36:14",
   "latest_trade_date": "2026-12-16",
   "items": [
     {
@@ -119,10 +119,10 @@
       "fund_code": "159755",
       "fund_name": "广发国证新能源车电池ETF",
       "etf_close": 0.7,
-      "trade_date": "2026-12-15",
-      "close": 10112.84,
-      "bias_pct": -30.49,
-      "pct": 1.7,
+      "trade_date": "2026-12-16",
+      "close": 10198.52,
+      "bias_pct": -29.81,
+      "pct": 2.0,
       "bottom_th": 1,
       "bottom_note": "",
       "top_th": 90,
@@ -132,7 +132,7 @@
       "grid_step": 3.0,
       "grid_tranches": 7,
       "band_pct": 21.0,
-      "ma20": 10076.55,
+      "ma20": 10059.8,
       "below_ma20": false,
       "grid_main": "步长 3.0% · 7 份",
       "grid_sub": "区间 -21.0% ~ +21.0%",
@@ -392,61 +392,6 @@
       ]
     },
     {
-      "index_code": "980030",
-      "index_name": "国证消费电子主题",
-      "sector": "科技TMT",
-      "fund_code": "159732",
-      "fund_name": "华夏国证消费电子主题ETF",
-      "etf_close": 0.983,
-      "trade_date": "2026-12-15",
-      "close": 6262.87,
-      "bias_pct": -24.05,
-      "pct": 5.3,
-      "bottom_th": 1,
-      "bottom_note": "",
-      "top_th": 90,
-      "top_note": "",
-      "level": "yellow",
-      "level_label": "低于10%分位",
-      "grid_step": 4.5,
-      "grid_tranches": 5,
-      "band_pct": 22.5,
-      "ma20": 6296.43,
-      "below_ma20": true,
-      "grid_main": "步长 4.5% · 5 份",
-      "grid_sub": "区间 -22.5% ~ +22.5%",
-      "tp_main": "网格每涨 4.5% 卖1份",
-      "tp_sub": "破 +22.5% 停网 · 底仓持至 90% 分位",
-      "tp_cls": "tp-normal",
-      "high_corr": [
-        {
-          "code": "931079",
-          "name": "中证5G通信主题",
-          "corr": 0.9
-        },
-        {
-          "code": "980017",
-          "name": "国证半导体芯片",
-          "corr": 0.88
-        },
-        {
-          "code": "930713",
-          "name": "中证人工智能主题",
-          "corr": 0.87
-        },
-        {
-          "code": "930651",
-          "name": "中证计算机主题",
-          "corr": 0.86
-        },
-        {
-          "code": "H30590",
-          "name": "中证机器人",
-          "corr": 0.82
-        }
-      ]
-    },
-    {
       "index_code": "930901",
       "index_name": "中证动漫游戏",
       "sector": "科技TMT",
@@ -543,6 +488,61 @@
           "code": "H30590",
           "name": "中证机器人",
           "corr": 0.75
+        }
+      ]
+    },
+    {
+      "index_code": "980030",
+      "index_name": "国证消费电子主题",
+      "sector": "科技TMT",
+      "fund_code": "159732",
+      "fund_name": "华夏国证消费电子主题ETF",
+      "etf_close": 0.983,
+      "trade_date": "2026-12-16",
+      "close": 6348.97,
+      "bias_pct": -22.98,
+      "pct": 6.1,
+      "bottom_th": 1,
+      "bottom_note": "",
+      "top_th": 90,
+      "top_note": "",
+      "level": "yellow",
+      "level_label": "低于10%分位",
+      "grid_step": 4.5,
+      "grid_tranches": 5,
+      "band_pct": 22.5,
+      "ma20": 6304.03,
+      "below_ma20": false,
+      "grid_main": "步长 4.5% · 5 份",
+      "grid_sub": "区间 -22.5% ~ +22.5%",
+      "tp_main": "网格每涨 4.5% 卖1份",
+      "tp_sub": "破 +22.5% 停网 · 底仓持至 90% 分位",
+      "tp_cls": "tp-normal",
+      "high_corr": [
+        {
+          "code": "931079",
+          "name": "中证5G通信主题",
+          "corr": 0.9
+        },
+        {
+          "code": "980017",
+          "name": "国证半导体芯片",
+          "corr": 0.88
+        },
+        {
+          "code": "930713",
+          "name": "中证人工智能主题",
+          "corr": 0.87
+        },
+        {
+          "code": "930651",
+          "name": "中证计算机主题",
+          "corr": 0.86
+        },
+        {
+          "code": "H30590",
+          "name": "中证机器人",
+          "corr": 0.82
         }
       ]
     },
@@ -926,25 +926,25 @@
       "fund_code": "159995",
       "fund_name": "华夏国证半导体芯片ETF",
       "etf_close": 0.878,
-      "trade_date": "2026-12-15",
-      "close": 12937.41,
-      "bias_pct": -15.73,
-      "pct": 13.7,
+      "trade_date": "2026-12-16",
+      "close": 12954.65,
+      "bias_pct": -15.63,
+      "pct": 13.8,
       "bottom_th": 1,
       "bottom_note": "",
       "top_th": 90,
       "top_note": "动量警报",
       "level": "normal",
       "level_label": "中性区间",
-      "grid_step": 5.5,
+      "grid_step": 5.0,
       "grid_tranches": 4,
-      "band_pct": 22.0,
-      "ma20": 12793.08,
+      "band_pct": 20.0,
+      "ma20": 12823.94,
       "below_ma20": false,
-      "grid_main": "步长 5.5% · 4 份",
-      "grid_sub": "区间 -22.0% ~ +22.0%",
-      "tp_main": "网格每涨 5.5% 卖1份",
-      "tp_sub": "破 +22.0% 停网 · 底仓持至 90% 破MA20",
+      "grid_main": "步长 5.0% · 4 份",
+      "grid_sub": "区间 -20.0% ~ +20.0%",
+      "tp_main": "网格每涨 5.0% 卖1份",
+      "tp_sub": "破 +20.0% 停网 · 底仓持至 90% 破MA20",
       "tp_cls": "tp-normal",
       "high_corr": [
         {
