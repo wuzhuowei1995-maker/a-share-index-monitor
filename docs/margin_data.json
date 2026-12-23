@@ -1,6 +1,6 @@
 {
-  "generated_at": "2026-12-23 10:46:26",
-  "latest_trade_date": "2026-12-22",
+  "generated_at": "2026-12-24 00:51:37",
+  "latest_trade_date": "2026-12-23",
   "items": [
     {
       "etf_code": "512890",
@@ -9,8 +9,8 @@
       "index_name": "中证红利低波",
       "bias_source": "中证红利低波(H30269)",
       "bias_years": 13.0,
-      "trade_date": "2026-12-22",
-      "etf_close": 1.237,
+      "trade_date": "2026-12-23",
+      "etf_close": 1.246,
       "bias_pct": 39.2,
       "fuse_pct": 80.0,
       "is_fused": false,
