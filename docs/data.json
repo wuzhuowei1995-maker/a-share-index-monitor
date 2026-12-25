@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-26 00:48:58",
+  "generated_at": "2026-12-26 02:58:00",
   "latest_trade_date": "2026-12-25",
   "items": [
     {
@@ -43,7 +43,7 @@
         {
           "code": "980017",
           "name": "国证半导体芯片",
-          "corr": 0.79
+          "corr": 0.8
         },
         {
           "code": "930651",
@@ -297,9 +297,9 @@
       "fund_code": "159755",
       "fund_name": "广发国证新能源车电池ETF",
       "etf_close": 0.684,
-      "trade_date": "2026-12-24",
-      "close": 9986.92,
-      "bias_pct": -30.66,
+      "trade_date": "2026-12-25",
+      "close": 9966.48,
+      "bias_pct": -30.7,
       "pct": 1.7,
       "bottom_th": 1,
       "bottom_note": "",
@@ -310,7 +310,7 @@
       "grid_step": 3.0,
       "grid_tranches": 7,
       "band_pct": 21.0,
-      "ma20": 10080.91,
+      "ma20": 10071.2,
       "below_ma20": true,
       "grid_main": "步长 3.0% · 7 份",
       "grid_sub": "区间 -21.0% ~ +21.0%",
@@ -456,6 +456,61 @@
       ]
     },
     {
+      "index_code": "980030",
+      "index_name": "国证消费电子主题",
+      "sector": "科技TMT",
+      "fund_code": "159732",
+      "fund_name": "华夏国证消费电子主题ETF",
+      "etf_close": 0.906,
+      "trade_date": "2026-12-25",
+      "close": 5859.84,
+      "bias_pct": -28.7,
+      "pct": 2.0,
+      "bottom_th": 1,
+      "bottom_note": "",
+      "top_th": 90,
+      "top_note": "",
+      "level": "yellow",
+      "level_label": "低于10%分位",
+      "grid_step": 4.5,
+      "grid_tranches": 5,
+      "band_pct": 22.5,
+      "ma20": 6347.88,
+      "below_ma20": true,
+      "grid_main": "步长 4.5% · 5 份",
+      "grid_sub": "区间 -22.5% ~ +22.5%",
+      "tp_main": "网格每涨 4.5% 卖1份",
+      "tp_sub": "破 +22.5% 停网 · 底仓持至 90% 分位",
+      "tp_cls": "tp-normal",
+      "high_corr": [
+        {
+          "code": "931079",
+          "name": "中证5G通信主题",
+          "corr": 0.89
+        },
+        {
+          "code": "980017",
+          "name": "国证半导体芯片",
+          "corr": 0.88
+        },
+        {
+          "code": "930713",
+          "name": "中证人工智能主题",
+          "corr": 0.87
+        },
+        {
+          "code": "930651",
+          "name": "中证计算机主题",
+          "corr": 0.85
+        },
+        {
+          "code": "H30590",
+          "name": "中证机器人",
+          "corr": 0.82
+        }
+      ]
+    },
+    {
       "index_code": "931775",
       "index_name": "中证全指房地产",
       "sector": "周期基建",
@@ -526,6 +581,61 @@
       ]
     },
     {
+      "index_code": "980017",
+      "index_name": "国证半导体芯片",
+      "sector": "科技TMT",
+      "fund_code": "159995",
+      "fund_name": "华夏国证半导体芯片ETF",
+      "etf_close": 0.789,
+      "trade_date": "2026-12-25",
+      "close": 11623.93,
+      "bias_pct": -24.27,
+      "pct": 3.2,
+      "bottom_th": 1,
+      "bottom_note": "",
+      "top_th": 90,
+      "top_note": "动量警报",
+      "level": "yellow",
+      "level_label": "低于10%分位",
+      "grid_step": 5.0,
+      "grid_tranches": 4,
+      "band_pct": 20.0,
+      "ma20": 12940.05,
+      "below_ma20": true,
+      "grid_main": "步长 5.0% · 4 份",
+      "grid_sub": "区间 -20.0% ~ +20.0%",
+      "tp_main": "网格每涨 5.0% 卖1份",
+      "tp_sub": "破 +20.0% 停网 · 底仓持至 90% 破MA20",
+      "tp_cls": "tp-normal",
+      "high_corr": [
+        {
+          "code": "980030",
+          "name": "国证消费电子主题",
+          "corr": 0.88
+        },
+        {
+          "code": "930713",
+          "name": "中证人工智能主题",
+          "corr": 0.87
+        },
+        {
+          "code": "930651",
+          "name": "中证计算机主题",
+          "corr": 0.83
+        },
+        {
+          "code": "931079",
+          "name": "中证5G通信主题",
+          "corr": 0.8
+        },
+        {
+          "code": "H30590",
+          "name": "中证机器人",
+          "corr": 0.77
+        }
+      ]
+    },
+    {
       "index_code": "930598",
       "index_name": "中证稀土产业",
       "sector": "周期基建",
@@ -557,61 +667,6 @@
           "code": "000819",
           "name": "中证申万有色金属",
           "corr": 0.83
-        }
-      ]
-    },
-    {
-      "index_code": "980030",
-      "index_name": "国证消费电子主题",
-      "sector": "科技TMT",
-      "fund_code": "159732",
-      "fund_name": "华夏国证消费电子主题ETF",
-      "etf_close": 0.906,
-      "trade_date": "2026-12-24",
-      "close": 6104.0,
-      "bias_pct": -25.77,
-      "pct": 4.0,
-      "bottom_th": 1,
-      "bottom_note": "",
-      "top_th": 90,
-      "top_note": "",
-      "level": "yellow",
-      "level_label": "低于10%分位",
-      "grid_step": 4.5,
-      "grid_tranches": 5,
-      "band_pct": 22.5,
-      "ma20": 6379.12,
-      "below_ma20": true,
-      "grid_main": "步长 4.5% · 5 份",
-      "grid_sub": "区间 -22.5% ~ +22.5%",
-      "tp_main": "网格每涨 4.5% 卖1份",
-      "tp_sub": "破 +22.5% 停网 · 底仓持至 90% 分位",
-      "tp_cls": "tp-normal",
-      "high_corr": [
-        {
-          "code": "931079",
-          "name": "中证5G通信主题",
-          "corr": 0.89
-        },
-        {
-          "code": "980017",
-          "name": "国证半导体芯片",
-          "corr": 0.88
-        },
-        {
-          "code": "930713",
-          "name": "中证人工智能主题",
-          "corr": 0.87
-        },
-        {
-          "code": "930651",
-          "name": "中证计算机主题",
-          "corr": 0.86
-        },
-        {
-          "code": "H30590",
-          "name": "中证机器人",
-          "corr": 0.82
         }
       ]
     },
@@ -662,61 +717,6 @@
           "code": "H30590",
           "name": "中证机器人",
           "corr": 0.75
-        }
-      ]
-    },
-    {
-      "index_code": "980017",
-      "index_name": "国证半导体芯片",
-      "sector": "科技TMT",
-      "fund_code": "159995",
-      "fund_name": "华夏国证半导体芯片ETF",
-      "etf_close": 0.789,
-      "trade_date": "2026-12-24",
-      "close": 12032.72,
-      "bias_pct": -21.62,
-      "pct": 5.2,
-      "bottom_th": 1,
-      "bottom_note": "",
-      "top_th": 90,
-      "top_note": "动量警报",
-      "level": "yellow",
-      "level_label": "低于10%分位",
-      "grid_step": 5.0,
-      "grid_tranches": 4,
-      "band_pct": 20.0,
-      "ma20": 13005.34,
-      "below_ma20": true,
-      "grid_main": "步长 5.0% · 4 份",
-      "grid_sub": "区间 -20.0% ~ +20.0%",
-      "tp_main": "网格每涨 5.0% 卖1份",
-      "tp_sub": "破 +20.0% 停网 · 底仓持至 90% 破MA20",
-      "tp_cls": "tp-normal",
-      "high_corr": [
-        {
-          "code": "980030",
-          "name": "国证消费电子主题",
-          "corr": 0.88
-        },
-        {
-          "code": "930713",
-          "name": "中证人工智能主题",
-          "corr": 0.87
-        },
-        {
-          "code": "930651",
-          "name": "中证计算机主题",
-          "corr": 0.83
-        },
-        {
-          "code": "931079",
-          "name": "中证5G通信主题",
-          "corr": 0.79
-        },
-        {
-          "code": "H30590",
-          "name": "中证机器人",
-          "corr": 0.77
         }
       ]
     },
@@ -980,7 +980,7 @@
         {
           "code": "980030",
           "name": "国证消费电子主题",
-          "corr": 0.86
+          "corr": 0.85
         },
         {
           "code": "980017",
