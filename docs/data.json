@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-28 19:55:38",
+  "generated_at": "2026-12-29 04:16:29",
   "latest_trade_date": "2026-12-28",
   "items": [
     {
@@ -167,7 +167,7 @@
       "grid_step": 2.5,
       "grid_tranches": 8,
       "band_pct": 20.0,
-      "ma20": 1896.58,
+      "ma20": 1896.59,
       "below_ma20": true,
       "grid_main": "步长 2.5% · 8 份",
       "grid_sub": "区间 -20.0% ~ +20.0%",
