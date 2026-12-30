@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-31 01:14:36",
+  "generated_at": "2026-12-31 03:52:55",
   "latest_trade_date": "2026-12-30",
   "items": [
     {
@@ -65,7 +65,7 @@
       "fund_name": "富国中证卫星产业ETF",
       "etf_close": 0.8,
       "trade_date": "2026-12-30",
-      "close": 623.82,
+      "close": 623.81,
       "bias_pct": -36.38,
       "pct": 0.2,
       "bottom_th": 5,
