@@ -1,5 +1,5 @@
 {
-  "generated_at": "2027-01-02 04:19:54",
+  "generated_at": "2027-01-02 10:51:01",
   "latest_trade_date": "2026-12-31",
   "items": [
     {
@@ -191,7 +191,7 @@
       "etf_close": 1.592,
       "trade_date": "2026-12-31",
       "close": 2515.08,
-      "bias_pct": -21.21,
+      "bias_pct": -21.13,
       "pct": 2.1,
       "bottom_th": 1,
       "bottom_note": "",
@@ -740,7 +740,7 @@
       "grid_step": 2.5,
       "grid_tranches": 8,
       "band_pct": 20.0,
-      "ma20": 7304.36,
+      "ma20": 7304.37,
       "below_ma20": false,
       "grid_main": "步长 2.5% · 8 份",
       "grid_sub": "区间 -20.0% ~ +20.0%",
